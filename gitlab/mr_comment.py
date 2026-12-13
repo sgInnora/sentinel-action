@@ -14,8 +14,8 @@ import json
 import os
 import re
 import sys
-import urllib.request
 import urllib.error
+import urllib.request
 
 
 # Sensitive patterns to redact from posted comments
@@ -89,7 +89,7 @@ def sarif_to_mr_comment(sarif_path: str) -> str:
 
     lines.append("")
     lines.append("---")
-    lines.append(f"_Scanned by [Innora-Sentinel](https://github.com/sgInnora/sentinel-action) · SARIF report attached as pipeline artifact_")
+    lines.append("_Scanned by [Innora-Sentinel](https://github.com/sgInnora/sentinel-action) · SARIF report attached as pipeline artifact_")
 
     return "\n".join(lines)
 

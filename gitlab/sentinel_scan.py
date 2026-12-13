@@ -19,6 +19,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+
 # SARIF 2.1.0 skeleton
 SARIF_TEMPLATE = {
     "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
@@ -139,7 +140,7 @@ def main():
 
     print("=== Sentinel Security Scan (GitLab CI) ===")
     print(f"Target: {args.target}")
-    print(f"Mode: fast")
+    print("Mode: fast")
     print("")
 
     # Import rules module
