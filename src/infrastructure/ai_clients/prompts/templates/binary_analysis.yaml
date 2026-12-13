@@ -1,0 +1,51 @@
+id: binary_analysis
+name: 二进制分析通用模板
+description: 用于二进制文件分析的通用提示模板
+version: 1.0.0
+category: analysis
+tags:
+  - binary
+  - analysis
+  - security
+author: Innora Team
+created_at: "2025-04-10T10:00:00Z"
+required_params:
+  - binary_content
+  - analysis_type
+
+template: |
+  # 二进制分析任务
+
+  请分析以下二进制数据或代码片段，并提供详细的安全评估。
+
+  ## 分析类型
+
+  {{analysis_type}}
+
+  {% if architecture %}
+  ## 目标架构
+
+  {{architecture}}
+  {% endif %}
+
+  ## 需要分析的内容
+
+  ```
+  {{binary_content}}
+  ```
+
+  {% if additional_context %}
+  ## 附加上下文
+
+  {{additional_context}}
+  {% endif %}
+
+  ## 请提供以下分析:
+
+  1. 代码/二进制功能概述
+  2. 发现的安全问题或漏洞
+  3. 潜在的攻击向量
+  4. 安全评级 (低/中/高风险)
+  5. 修复或缓解建议
+
+  请尽可能详细地进行分析，重点关注代码中的安全问题。

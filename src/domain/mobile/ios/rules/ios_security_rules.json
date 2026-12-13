@@ -1,0 +1,60 @@
+{
+  "rules": [
+    {
+      "id": "IOS-SEC-JAILBREAK-001",
+      "name": "越狱检测实现",
+      "description": "检查应用是否实现了越狱检测",
+      "severity": "medium",
+      "category": "app_protection",
+      "enabled": true
+    },
+    {
+      "id": "IOS-SEC-SANDBOX-001",
+      "name": "应用沙盒配置分析",
+      "description": "分析应用沙盒配置和安全边界设置",
+      "severity": "medium",
+      "category": "app_protection",
+      "enabled": true
+    },
+    {
+      "id": "IOS-SEC-PRIVATE-API-001",
+      "name": "私有API使用检测",
+      "description": "检测iOS应用中的私有API使用情况",
+      "severity": "high",
+      "category": "app_compatibility",
+      "enabled": true
+    },
+    {
+      "id": "IOS-SEC-BACKGROUND-001",
+      "name": "后台处理安全性分析",
+      "description": "分析iOS应用的后台处理安全性",
+      "severity": "medium",
+      "category": "app_protection",
+      "enabled": true
+    },
+    {
+      "id": "IOS-SEC-DATA-001",
+      "name": "数据安全存储分析",
+      "description": "检查应用是否安全存储敏感数据",
+      "severity": "high",
+      "category": "data_protection",
+      "enabled": true
+    },
+    {
+      "id": "IOS-SEC-NETWORK-001",
+      "name": "网络安全配置分析",
+      "description": "分析应用的网络安全配置",
+      "severity": "high",
+      "category": "network",
+      "enabled": true
+    },
+    {
+      "id": "IOS-SEC-CRYPTO-001",
+      "name": "加密实现安全性分析",
+      "description": "检查应用的加密算法和实现是否安全",
+      "severity": "high",
+      "category": "cryptography",
+      "enabled": true
+    }
+  ]
+}

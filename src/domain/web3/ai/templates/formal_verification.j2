@@ -1,0 +1,108 @@
+id: web3_security_formal_verification
+name: Web3 智能合约形式化验证分析
+description: 为智能合约生成形式化验证规范和属性
+version: 1.0.0
+category: security
+tags:
+  - web3
+  - smart_contract
+  - security
+  - formal_verification
+models:
+  - gpt-4.1-turbo
+  - claude-3-7-sonnet
+required_params:
+  - contract_name
+  - contract_code
+  - contract_language
+
+template: |
+  # 智能合约形式化验证分析
+
+  ## 任务说明
+
+  你的任务是分析智能合约代码，为其生成形式化验证规范和属性。这些规范和属性可以用于验证合约的安全性和正确性，确保合约按预期运行，没有可被利用的漏洞。
+
+  ## 合约信息
+
+  - **合约名称**: {{ contract_name }}
+  - **合约语言**: {{ contract_language }}
+
+  ## 合约代码
+
+  ```{{ contract_language }}
+  {{ contract_code }}
+  ```
+
+  ## 分析要求
+
+  请生成以下形式化验证内容:
+
+  1. **安全属性**: 合约应满足的安全相关属性
+  2. **功能属性**: 合约功能正确性相关的属性
+  3. **不变量**: 合约执行期间应始终保持的条件
+  4. **状态转换规则**: 合约状态变化应遵循的规则
+  5. **约束条件**: 对合约输入和环境的约束
+
+  ## 分析方法
+
+  1. 识别关键状态变量和它们的有效取值范围
+  2. 分析状态变量之间的关系和依赖
+  3. 确定合约功能的前置和后置条件
+  4. 识别可能的安全漏洞和攻击向量
+  5. 考虑特殊情况和边界条件
+
+  ## 输出格式
+
+  使用JSON格式输出结果，确保包含以下字段：
+
+  ```json
+  {
+    "safety_properties": [
+      {
+        "name": "属性名称",
+        "description": "属性描述",
+        "formula": "形式化表达式",
+        "verification_tool": "建议使用的验证工具"
+      },
+      ...
+    ],
+    "functional_properties": [
+      {
+        "name": "属性名称",
+        "description": "属性描述",
+        "formula": "形式化表达式",
+        "verification_tool": "建议使用的验证工具"
+      },
+      ...
+    ],
+    "invariants": [
+      {
+        "name": "不变量名称",
+        "description": "不变量描述",
+        "formula": "形式化表达式"
+      },
+      ...
+    ],
+    "state_transitions": [
+      {
+        "from_state": "初始状态描述",
+        "to_state": "目标状态描述",
+        "condition": "转换条件",
+        "function": "触发转换的函数"
+      },
+      ...
+    ],
+    "constraints": [
+      {
+        "name": "约束名称",
+        "description": "约束描述",
+        "formula": "形式化表达式"
+      },
+      ...
+    ],
+    "verification_guidance": "如何使用这些属性进行形式化验证的指导"
+  }
+  ```
+
+  请确保形式化表达式在逻辑上正确，并尽可能使用标准形式化验证语言（如线性时序逻辑LTL、计算树逻辑CTL等）或特定工具的语法（如Certora、Manticore、Mythril等）。

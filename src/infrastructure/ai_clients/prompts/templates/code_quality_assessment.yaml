@@ -1,0 +1,136 @@
+id: code_quality_assessment
+name: 代码质量评估模板
+description: 用于评估代码质量、可维护性和最佳实践符合性
+version: 1.0.0
+category: analysis
+tags:
+  - quality
+  - code review
+  - best practices
+  - maintainability
+author: Innora Team
+created_at: "2025-04-11T16:45:00Z"
+models:
+  - claude-3-opus-20240229
+  - claude-3-sonnet-20240229
+  - gpt-4-turbo
+required_params:
+  - code_sample
+  - context
+optional_params:
+  - language
+  - framework
+  - quality_focus
+  - style_guidelines
+  - performance_requirements
+
+template: |
+  # 代码质量评估
+
+  ## 评估对象
+
+  以下是需要进行质量评估的代码:
+
+  ```
+  {{code_sample}}
+  ```
+
+  ## 上下文信息
+
+  {{context}}
+
+  {% if language %}
+  使用的编程语言: {{language}}
+  {% endif %}
+
+  {% if framework %}
+  使用的框架: {{framework}}
+  {% endif %}
+
+  {% if quality_focus %}
+  ## 质量评估重点
+
+  {{quality_focus}}
+  {% endif %}
+
+  {% if style_guidelines %}
+  ## 代码风格指南
+
+  {{style_guidelines}}
+  {% endif %}
+
+  {% if performance_requirements %}
+  ## 性能要求
+
+  {{performance_requirements}}
+  {% endif %}
+
+  ## 请执行以下代码质量评估:
+
+  1. 整体代码结构评估:
+     - 代码组织和模块化程度
+     - 设计模式应用
+     - 代码层次结构和依赖关系
+     - 命名约定一致性
+     - 文件和类的大小和复杂度
+
+  2. 代码质量指标:
+     - 圈复杂度评估
+     - 代码重复度
+     - 方法大小和复杂性
+     - 注释质量和覆盖率
+     - 异常处理完整性
+     - 命名清晰度和一致性
+     - 代码易读性
+     - 抽象和封装质量
+
+  3. 最佳实践符合性:
+     - 语言/框架特定最佳实践
+     - SOLID原则遵循情况
+     - DRY原则应用
+     - 安全编码实践
+     - 边界条件处理
+     - 资源管理(内存、文件句柄等)
+     - 空值检查和处理
+     - 异常处理模式
+
+  4. 性能和效率:
+     - 算法选择和实现
+     - 内存使用效率
+     - 循环和迭代模式
+     - 并发考虑
+     - 资源泄漏风险
+     - 性能瓶颈标识
+     - 缓存使用
+
+  5. 可测试性:
+     - 单元测试友好度
+     - 依赖注入使用
+     - 耦合度评估
+     - 接口定义和使用
+     - 可模拟性(Mockability)
+     - 代码覆盖阻碍因素
+
+  6. 可维护性:
+     - 代码可理解性
+     - 文档完整性
+     - 扩展性评估
+     - 修改难度和风险
+     - 技术债务识别
+     - 重构机会
+
+  7. 具体改进建议:
+     - 关键问题和改进点
+     - 代码示例(重构前/后)
+     - 优先级排序的改进建议
+     - 设计改进思路
+     - 具体最佳实践推荐
+
+  8. 总体评分(1-10)和摘要:
+     - 关键质量维度的评分
+     - 总体质量评级
+     - 主要优点概述
+     - 主要问题概述
+     - 改进方向建议
+
+  请提供详细的、具体的分析，包括具体的代码问题位置和改进建议。聚焦于提高代码可维护性、可读性和性能的实际可行建议。

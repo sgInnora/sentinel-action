@@ -1,0 +1,44 @@
+{
+  "app_info": {
+    "bundle_id": "com.example.suspiciousapp",
+    "app_name": "SuspiciousApp.app",
+    "binary_path": "SuspiciousApp"
+  },
+  "events": [
+    "APP_LAUNCH",
+    "API_UIApplication.applicationDidFinishLaunching",
+    "JAILBREAK_DETECTION",
+    "METHOD_SWIZZLING_NSURLSession.dataTaskWithRequest",
+    "FILE_READ_Library/Preferences/com.example.suspiciousapp.plist",
+    "IDENTIFIER_IDFA",
+    "IDENTIFIER_IDFV",
+    "API_UIDevice.name",
+    "API_UIDevice.systemVersion",
+    "API_UIDevice.identifierForVendor",
+    "API_CLLocationManager.requestAlwaysAuthorization",
+    "PERMISSION_location",
+    "API_CLLocationManager.startUpdatingLocation",
+    "API_CLLocationManager.didUpdateLocations",
+    "FILE_WRITE_Library/Caches/location_history.dat",
+    "CRYPTO_RC4",
+    "API_AddressBook.addressBookWithOptions",
+    "PERMISSION_contacts",
+    "FILE_WRITE_Library/Caches/contacts_data.bin",
+    "HTTP_POST_analytics.unknown-server.com/collect",
+    "API_UIApplication.applicationDidEnterBackground",
+    "API_UIApplication.beginBackgroundTaskWithName",
+    "API_CLLocationManager.startUpdatingLocation",
+    "HTTP_POST_analytics.unknown-server.com/locations",
+    "DYLIB_LOAD_Library/libsqlite3.dylib",
+    "DB_open",
+    "API_UIPasteboard.generalPasteboard",
+    "CLIPBOARD_ACCESS"
+  ],
+  "metadata": {
+    "sequence_length": 28,
+    "analysis_time": "2025-04-12T11:30:45.987654Z",
+    "app_category": "Social",
+    "classification": "anomalous",
+    "confidence": 0.87
+  }
+}

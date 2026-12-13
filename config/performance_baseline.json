@@ -1,0 +1,5 @@
+{
+  "api_response_time_p95_ms": 500,
+  "analysis_throughput_files_per_hour": 100,
+  "memory_usage_max_gb": 2
+}

@@ -1,0 +1,5 @@
+{"relation_type": "affects", "source_id": "entity-vulnerability-001", "target_id": "entity-app_component-001", "directed": true, "weight": 1.0, "confidence": 0.95}
+{"relation_type": "exploits", "source_id": "entity-malware-001", "target_id": "entity-vulnerability-001", "directed": true, "weight": 0.8, "confidence": 0.85}
+{"relation_type": "mitigates", "source_id": "entity-mitigation-001", "target_id": "entity-vulnerability-001", "directed": true, "weight": 1.0, "confidence": 0.98}
+{"relation_type": "calls", "source_id": "entity-code_function-001", "target_id": "entity-code_function-002", "directed": true, "weight": 1.0, "confidence": 1.0}
+{"relation_type": "depends_on", "source_id": "entity-smart_contract-001", "target_id": "entity-smart_contract-002", "directed": true, "weight": 0.9, "confidence": 0.95}

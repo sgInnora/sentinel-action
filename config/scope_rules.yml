@@ -1,0 +1,412 @@
+# Innora Sentinel — H1 Scope Checker Rules v1.0
+# Based on 30-round CIC discussion (Opus 4.6 + kimi-k2 + mistral-large-3)
+# Date: 2026-03-10
+# Purpose: Block/warn submissions that violate BBP scope or H1 Core Ineligible list
+
+version: "1.0"
+last_updated: "2026-03-10"
+mode: "warn"  # "warn" or "block" — start with warn for first month
+
+# ============================================================
+# SECTION 1: H1 Core Ineligible List (H1-CIL)
+# Items that H1 auto-rejects regardless of program
+# Source: https://docs.hackerone.com/programs/submission-requirements.html
+# ============================================================
+h1_core_ineligible:
+  - id: CIL-001
+    name: "Missing SSL/TLS Certificate Pinning"
+    description: "Lack of certificate pinning is considered optional hardening, not a vulnerability"
+    patterns:
+      - '(?i)\b(missing|lack|absent|no)\b.{0,30}\b(cert(ificate)?\s*pin(ning)?|ssl\s*pin(ning)?|hpkp)\b'
+      - '(?i)\bcert(ificate)?\s*pin(ning)?\b.{0,30}\b(missing|not\s*(implement|enabl|found)|absent)\b'
+    severity: BLOCK
+
+  - id: CIL-002
+    name: "Missing Security Headers"
+    description: "Absence of X-Frame-Options, CSP, HSTS etc without demonstrated exploit"
+    patterns:
+      - '(?i)\b(missing|lack|absent|no)\b.{0,30}\b(x-frame-options|content-security-policy|csp|hsts|x-content-type)\b'
+    severity: WARN
+    note: "BLOCK only if no XSS/clickjacking PoC accompanies the report"
+
+  - id: CIL-003
+    name: "Missing Rate Limiting"
+    description: "Absence of rate limiting without demonstrated account takeover or financial loss"
+    patterns:
+      - '(?i)\b(missing|lack|no)\b.{0,30}\b(rate.?limit|throttl|brute.?force\s*protect)\b'
+    severity: WARN
+
+  - id: CIL-004
+    name: "Software Version Disclosure"
+    description: "Server/framework version in headers or error pages"
+    patterns:
+      - '(?i)\b(version\s*disclos|server\s*banner|software\s*version|x-powered-by)\b'
+      - '(?i)\b(technology\s*fingerprint|stack\s*disclos)\b'
+    severity: BLOCK
+
+  - id: CIL-005
+    name: "Missing DMARC/SPF/DKIM"
+    description: "Email authentication records without demonstrated phishing impact"
+    patterns:
+      - '(?i)\b(missing|lack|no)\b.{0,30}\b(dmarc|spf|dkim)\b'
+    severity: BLOCK
+
+  - id: CIL-006
+    name: "Clickjacking Without Sensitive Action"
+    description: "Clickjacking on non-sensitive pages (login, marketing, docs)"
+    patterns:
+      - '(?i)\bclickjack(ing)?\b.{0,50}\b(login|static|marketing|docs|blog)\b'
+    severity: BLOCK
+
+  - id: CIL-007
+    name: "Self-XSS Without Delivery Chain"
+    description: "XSS that only affects the user performing the action"
+    patterns:
+      - '(?i)\bself[- ]?xss\b'
+      - '(?i)\bxss\b.{0,30}\b(self[- ]?only|own\s*account|no\s*victim)\b'
+    severity: BLOCK
+
+  - id: CIL-008
+    name: "Missing Autocomplete Attribute"
+    description: "Password/credit card fields without autocomplete=off"
+    patterns:
+      - '(?i)\b(missing|lack|no)\b.{0,30}\bautocomplete\b'
+    severity: BLOCK
+
+  - id: CIL-009
+    name: "CSRF on Non-Sensitive Action"
+    description: "CSRF on logout, language change, or non-state-changing endpoints"
+    patterns:
+      - '(?i)\bcsrf\b.{0,30}\b(logout|language|locale|theme|preference)\b'
+    severity: BLOCK
+
+  - id: CIL-010
+    name: "Host Header Injection Without Impact"
+    description: "Host header injection that doesn't lead to password reset poisoning or cache poisoning"
+    patterns:
+      - '(?i)\bhost\s*header\s*inject\b.{0,30}\b(no\s*impact|informational)\b'
+    severity: WARN
+
+  - id: CIL-011
+    name: "Text/HTML Injection Without XSS"
+    description: "HTML injection that doesn't escalate to script execution"
+    patterns:
+      - '(?i)\b(text|html|content)\s*inject(ion)?\b.{0,30}\b(no\s*xss|no\s*script|non.?execut)\b'
+    severity: BLOCK
+
+  - id: CIL-012
+    name: "Public File/Directory Listing"
+    description: "Directory listing on non-sensitive paths"
+    patterns:
+      - '(?i)\bdirectory\s*(listing|brows|index)\b.{0,30}\b(public|static|assets|cdn)\b'
+    severity: BLOCK
+
+  - id: CIL-013
+    name: "Stack Trace / Debug Error Pages"
+    description: "Verbose error messages without sensitive data leakage"
+    patterns:
+      - '(?i)\b(stack\s*trace|debug\s*mode|error\s*page|verbose\s*error)\b.{0,30}\b(no\s*sensitive|no\s*secret|public)\b'
+    severity: WARN
+
+  - id: CIL-014
+    name: "Cookie Without Secure/HttpOnly Flag"
+    description: "Non-session cookies missing flags"
+    patterns:
+      - '(?i)\bcookie\b.{0,30}\b(missing|no|without)\b.{0,20}\b(secure|httponly|samesite)\b.{0,30}\b(non.?session|tracking|analytics)\b'
+    severity: BLOCK
+
+  - id: CIL-015
+    name: "Username/Email Enumeration via Timing"
+    description: "Timing-based enumeration without automated exploitation PoC"
+    patterns:
+      - '(?i)\b(user(name)?|email)\s*enum(erat)?\b.{0,30}\btiming\b'
+    severity: WARN
+
+  - id: CIL-016
+    name: "Password Policy Not Enforced"
+    description: "Weak password policy without account takeover chain"
+    patterns:
+      - '(?i)\bpassword\s*policy\b.{0,30}\b(weak|not\s*enforc|missing)\b'
+    severity: BLOCK
+
+  - id: CIL-017
+    name: "Tabnabbing Without Sensitive Context"
+    description: "Reverse tabnabbing without phishing chain"
+    patterns:
+      - '(?i)\b(tabnab|reverse\s*tab|rel\s*noopener)\b'
+    severity: BLOCK
+
+  - id: CIL-018
+    name: "Open Redirect Without Token Leakage"
+    description: "Open redirect that doesn't leak OAuth tokens or session data"
+    patterns:
+      - '(?i)\bopen\s*redirect\b.{0,50}\b(no\s*token|no\s*leak|informational)\b'
+    severity: WARN
+
+  - id: CIL-019
+    name: "Broken Link Hijacking"
+    description: "Expired domain in links without demonstrated attack chain"
+    patterns:
+      - '(?i)\b(broken\s*link|expired\s*domain|dangling\s*dns)\s*hijack\b'
+    severity: WARN
+
+  - id: CIL-020
+    name: "Known CVE Without PoC on Target"
+    description: "Reporting known CVE without demonstrating exploitability on target"
+    patterns:
+      - '(?i)\bCVE-\d{4}-\d+\b.{0,50}\b(no\s*poc|not\s*test|theoretical)\b'
+    severity: WARN
+
+  - id: CIL-021
+    name: "Unsupported Browser/OS Only"
+    description: "Vulnerability only affects unsupported or end-of-life browsers/OS"
+    patterns:
+      - '(?i)\b(unsupported|end.?of.?life|eol|deprecated)\b.{0,30}\b(browser|os|operating\s*system)\b'
+      - '(?i)\b(ie\s*\d|internet\s*explorer|ie11|ie10)\b'
+    severity: BLOCK
+
+  - id: CIL-022
+    name: "Content Spoofing / Text Injection"
+    description: "Content spoofing or text injection without script execution"
+    patterns:
+      - '(?i)\b(content\s*spoof|text\s*inject)(ion|ing)?\b.{0,30}\b(no\s*xss|no\s*script|non.?execut)\b'
+    severity: BLOCK
+
+  - id: CIL-023
+    name: "CSV Injection Without RCE"
+    description: "CSV injection (formula injection) without demonstrated code execution"
+    patterns:
+      - '(?i)\b(csv|formula)\s*(inject|payload)\b'
+      - '(?i)\b=CMD\b|=HYPERLINK\b|\bDDE\b.{0,20}\bcsv\b'
+    severity: BLOCK
+
+  - id: CIL-024
+    name: "Lack of Jailbreak/Root Detection"
+    description: "Mobile app missing jailbreak/root detection (optional hardening)"
+    patterns:
+      - '(?i)\b(missing|lack|no)\b.{0,30}\b(jailbreak|root)\s*(detect|check|protect)\b'
+      - '(?i)\b(jailbreak|root)\s*(detect|check)\b.{0,30}\b(missing|not\s*implement|absent)\b'
+    severity: BLOCK
+
+# ============================================================
+# SECTION 2: Common Out-of-Scope Keywords
+# Phrases indicating the finding is out of BBP scope
+# ============================================================
+oos_exclusion_phrases:
+  - id: OOS-001
+    phrase: "physical access"
+    regex: '(?i)\b(requir|need|assum|depend)\w*\b.{0,40}\bphysical\s*access\b'
+    note: "Most BBPs exclude attacks requiring physical device access"
+
+  - id: OOS-002
+    phrase: "MITM attack"
+    regex: '(?i)\b(requir|need|assum|depend)\w*\b.{0,40}\b(mitm|man.?in.?the.?middle)\b'
+    note: "Many mobile BBPs exclude MITM-dependent findings"
+
+  - id: OOS-003
+    phrase: "social engineering"
+    regex: '(?i)\b(requir|need|assum|depend)\w*\b.{0,40}\bsocial\s*engineer(ing)?\b'
+    note: "Universal BBP exclusion"
+
+  - id: OOS-004
+    phrase: "rooted/jailbroken device"
+    regex: '(?i)\b(requir|need|assum|depend|only\s*on)\w*\b.{0,40}\b(root(ed)?|jailbr(oken|eak))\s*(device|phone)?\b'
+    note: "Most mobile BBPs exclude root-dependent findings"
+
+  - id: OOS-005
+    phrase: "denial of service"
+    regex: '(?i)\b(dos|denial.?of.?service|resource\s*exhaust)\b.{0,30}\b(self|client|local)\b'
+    note: "Client-side DoS almost always out of scope"
+
+  - id: OOS-006
+    phrase: "outdated browser"
+    regex: '(?i)\b(requir|need|old|outdat)\w*\b.{0,40}\b(browser|ie\s*\d|internet\s*explorer)\b'
+    note: "Attacks requiring outdated browsers are excluded"
+
+  - id: OOS-007
+    phrase: "user installed malware"
+    regex: '(?i)\b(malware|trojan|keylogger)\b.{0,30}\b(installed|running|present)\b'
+    note: "Pre-compromised device is out of scope"
+
+  - id: OOS-008
+    phrase: "model/AI issues"
+    regex: '(?i)\b(model|ai|llm|gpt|prompt)\s*(issue|limitation|hallucin|bias)\b'
+    note: "Most BBPs exclude AI model behavior issues"
+
+  - id: OOS-009
+    phrase: "third-party service"
+    regex: '(?i)\bthird.?party\b.{0,40}\b(service|api|vendor|library)\b.{0,20}\b(vuln|issue|bug)\b'
+    note: "Third-party component bugs should go to their own BBP"
+
+  - id: OOS-010
+    phrase: "theoretical attack"
+    regex: '(?i)\b(theoretic(al)?|hypothetic(al)?|conceptual)\b.{0,30}\b(attack|exploit|vuln)\b'
+    note: "Theoretical attacks without PoC are informational"
+
+  - id: OOS-011
+    phrase: "spam/content abuse"
+    regex: '(?i)\b(spam|content\s*abuse|review\s*bomb|fake\s*review)\b'
+    note: "Content abuse is typically out of scope for security BBPs"
+
+  - id: OOS-012
+    phrase: "physical destruction"
+    regex: '(?i)\b(physic(al)?\s*(destruct|damage|break)|hardware\s*fault)\b'
+    note: "Physical hardware attacks are excluded"
+
+  - id: OOS-013
+    phrase: "ADB/USB debugging"
+    regex: '(?i)\b(adb|usb\s*debug(ging)?)\b.{0,30}\b(requir|connect|enabl)\b'
+    note: "ADB-dependent attacks require physical access"
+
+  - id: OOS-014
+    phrase: "already disclosed"
+    regex: '(?i)\b(already|previously)\b.{0,20}\b(disclos|report|publish|known)\b'
+    note: "Prior art / duplicate check"
+
+  - id: OOS-015
+    phrase: "test/staging environment"
+    regex: '(?i)\b(test|staging|sandbox|dev)\s*(env|server|instance|endpoint)\b'
+    note: "Test environments are usually out of scope"
+
+  - id: OOS-016
+    phrase: "feature request"
+    regex: '(?i)\b(feature\s*request|enhancement|suggestion|improvement)\b'
+    note: "Not a vulnerability"
+
+  - id: OOS-017
+    phrase: "shared hosting"
+    regex: '(?i)\bshared\s*host(ing)?\b.{0,30}\b(neighbor|co.?tenant)\b'
+    note: "Shared hosting neighbor attacks are excluded"
+
+  - id: OOS-018
+    phrase: "missing best practice"
+    regex: '(?i)\b(best\s*practice|hardening|recommendation|advisory)\b.{0,20}\b(missing|not\s*follow)\b'
+    note: "Best practices without exploit are not vulnerabilities"
+
+  - id: OOS-019
+    phrase: "SSL/TLS version"
+    regex: '(?i)\b(ssl|tls)\s*(v?2|v?3\.0|1\.0|1\.1)\b.{0,30}\b(support|enabl|accept)\b'
+    note: "Weak TLS version support without MITM PoC"
+
+  - id: OOS-020
+    phrase: "DNS rebinding"
+    regex: '(?i)\bdns\s*rebind(ing)?\b.{0,30}\b(no\s*poc|theoretic|no\s*impact)\b'
+    note: "DNS rebinding without demonstrated internal access"
+
+# ============================================================
+# SECTION 3: Attack Chain Prerequisite Tags
+# Auto-tag findings with attack prerequisites
+# ============================================================
+prerequisite_tags:
+  - tag: MITM
+    description: "Attack requires man-in-the-middle position"
+    patterns:
+      - '(?i)\b(mitm|man.?in.?the.?middle|arp.?spoof|ssl.?strip|network\s*intercept)\b'
+      - '(?i)\b(intercept|sniff|capture)\b.{0,30}\b(traffic|packet|request|response)\b'
+    excludes_programs_with: "physical access|MITM"
+
+  - tag: PHYSICAL
+    description: "Attack requires physical device access"
+    patterns:
+      - '(?i)\b(physical\s*access|device\s*theft|stolen\s*device|unlocked\s*device)\b'
+      - '(?i)\b(usb\s*(insert|connect|plug)|evil\s*maid)\b'
+      - '(?i)\b(adb\s*(connect|shell|debug)|local\s*attacker)\b'
+    excludes_programs_with: "physical access"
+
+  - tag: ROOT
+    description: "Attack requires root/jailbreak on target device"
+    patterns:
+      - '(?i)\b(root(ed)?\s*(device|phone|access)|jailbr(oken|eak))\b'
+      - '(?i)\b(su\s*binary|magisk|supersu|cydia|checkra1n)\b'
+      - '(?i)\b(privilege\s*escalat(ion|e)|admin\s*access)\b'
+    excludes_programs_with: "rooted|jailbroken|root access"
+
+  - tag: SOCIAL_ENGINEERING
+    description: "Attack requires victim to perform unusual actions"
+    patterns:
+      - '(?i)\b(social\s*engineer|phishing|vishing|pretexting|bait(ing)?)\b'
+      - '(?i)\b(trick|convince|lure|deceive)\b.{0,20}\b(user|victim|target)\b'
+    excludes_programs_with: "social engineering"
+
+  - tag: INSIDER
+    description: "Attack requires internal/employee access"
+    patterns:
+      - '(?i)\b(insider|employee|internal\s*actor|rogue\s*staff)\b'
+    excludes_programs_with: "insider|internal"
+
+# ============================================================
+# SECTION 4: APK-Specific False Positive Indicators
+# Common APK static analysis findings that are NOT vulnerabilities
+# ============================================================
+apk_fp_indicators:
+  - id: APK-FP-001
+    name: "allowBackup=true"
+    description: "Standard Android default, not exploitable without physical access + ADB"
+    patterns:
+      - '(?i)\ballowBackup\s*=\s*"?true"?\b'
+      - '(?i)\bandroid:allowBackup\b'
+    prereq: PHYSICAL
+    verdict: WARN
+
+  - id: APK-FP-002
+    name: "Plaintext SharedPreferences"
+    description: "Standard Android storage, sandboxed per-app. Requires root to read other app data"
+    patterns:
+      - '(?i)\b(SharedPreferences|shared_prefs)\b.{0,30}\b(plain\s*text|unencrypt|clear\s*text)\b'
+    prereq: ROOT
+    verdict: WARN
+
+  - id: APK-FP-003
+    name: "Debug/Test Certificate"
+    description: "APK signed with debug cert — expected for dev builds, not a vuln in release"
+    patterns:
+      - '(?i)\b(debug|test)\s*(cert|sign|key)\b'
+    verdict: INFO
+
+  - id: APK-FP-004
+    name: "Exported Component Without Sensitive Data"
+    description: "Exported activity/receiver/service that doesn't handle sensitive data"
+    patterns:
+      - '(?i)\bexported\s*=\s*"?true"?\b.{0,60}\b(launcher|main|splash|about|help)\b'
+    verdict: INFO
+
+  - id: APK-FP-005
+    name: "WebView JavaScript Enabled"
+    description: "Standard WebView config, only a vuln if loading untrusted URLs"
+    patterns:
+      - '(?i)\bsetJavaScriptEnabled\s*\(\s*true\s*\)'
+    verdict: INFO
+    note: "Only flag if combined with loadUrl from untrusted source"
+
+  - id: APK-FP-006
+    name: "Firebase/Google API Key"
+    description: "Public client-side identifier, not a secret"
+    patterns:
+      - '(?i)\bAIzaSy[A-Za-z0-9_\-]{33}\b'
+      - '(?i)\bfirebase[_-]?(api[_-]?key|project[_-]?id|app[_-]?id)\b'
+    verdict: SUPPRESS
+
+  - id: APK-FP-007
+    name: "Sentry/Crashlytics DSN"
+    description: "Public write-only error reporting identifier"
+    patterns:
+      - '(?i)https://[a-f0-9]+@\w+\.ingest\.(sentry|us\.sentry)\.io/\d+'
+      - '(?i)\b(sentry|crashlytics|bugsnag)\s*(dsn|key|token)\b'
+    verdict: SUPPRESS
+
+  - id: APK-FP-008
+    name: "Mixpanel/Analytics Token"
+    description: "Public analytics identifier, not sensitive"
+    patterns:
+      - '(?i)\b(mixpanel|amplitude|analytics)\s*(token|key|id)\b'
+    verdict: SUPPRESS
+
+# ============================================================
+# SECTION 5: Submission Rate Limits
+# Prevent volume-spray anti-pattern (AP-22)
+# ============================================================
+rate_limits:
+  max_per_program_per_day: 2
+  max_total_per_day: 5
+  cooldown_after_informative_hours: 168  # 7 days
+  cooldown_after_duplicate_hours: 72     # 3 days

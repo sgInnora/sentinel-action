@@ -1,0 +1,72 @@
+default:
+  app:
+    name: Innora-Sentinel
+    version: "0.3.4"
+    debug: false
+
+  api:
+    host: "0.0.0.0"
+    port: 8000
+    workers: 4
+    cors_origins: ["http://localhost:3000", "http://localhost:5173", "http://localhost:8080"]
+
+  database:
+    url: "postgresql://postgres:postgres@localhost:5432/innora_sentinel"
+    pool_size: 10
+    max_overflow: 20
+
+  redis:
+    url: "redis://localhost:6379/0"
+    ttl: 3600
+
+  ai:
+    default_provider: "ollama-cloud"
+    config_file: "config/ai_integration.json"
+    gateway_url: "http://127.0.0.1:8767"
+    gateway_fallback: "http://192.168.80.2:8765"
+    ai_cli_server: "http://192.168.80.2:8765"
+    providers:
+      openai:
+        model: "gpt-4o"
+        max_tokens: 4096
+      ai0day:
+        model: "ai0day"
+        base_url: "http://127.0.0.1:8767/v1"
+        health_url: "http://127.0.0.1:8767/health"
+        max_tokens: 4096
+      ai0day-ultrathink:
+        model: "ai0day-ultrathink"
+        base_url: "http://127.0.0.1:8767/v1"
+        health_url: "http://127.0.0.1:8767/health"
+        max_tokens: 8192
+      anthropic:
+        model: "claude-sonnet-4-5-20250929"
+        max_tokens: 4500
+      ollama-cloud:
+        model: "deepseek-v3.1:671b"
+        base_url: "http://192.168.80.2:8765/v1"
+        domain_endpoint: "http://192.168.80.2:8765/api/ollama-domain"
+      zai:
+        model: "glm-5"
+        base_url: "http://192.168.80.2:8765/api/zai-domain"
+      gemini:
+        model: "gemini-3-pro-preview"
+        base_url: "http://192.168.80.2:8765/v1"
+      mlx-local:
+        model: "nora-qwen3-14b-v4-fused"
+        model_path: "/Users/anwu/.models/nora-qwen3-14b-v4-fused"
+
+  analysis:
+    max_file_size_mb: 100
+    timeout_seconds: 300
+    result_ttl_hours: 72
+    levels: ["basic", "standard", "deep", "comprehensive"]
+
+  security:
+    jwt_algorithm: "HS256"
+    token_expire_minutes: 60
+
+  neo4j:
+    uri: "bolt://192.168.80.2:7687"
+    database: "neo4j"
+    # 注意: 密码通过环境变量 NEO4J_PASSWORD 设置

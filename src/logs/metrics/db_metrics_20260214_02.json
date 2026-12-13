@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-02-14T02:00:56.563878",
+  "metrics": {
+    "query_count": 0,
+    "slow_query_count": 0,
+    "error_count": 0,
+    "avg_query_time_ms": 0,
+    "p95_query_time_ms": 0,
+    "connection_usage": 0.0,
+    "connection_wait_time_ms": 0,
+    "cpu_usage": 0,
+    "memory_usage": 0,
+    "disk_usage": 0,
+    "disk_io_operations": 0,
+    "table_sizes": {},
+    "last_update": 

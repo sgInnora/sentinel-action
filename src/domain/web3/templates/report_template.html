@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能合约安全分析报告 - {{ contract.name }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/github.min.css">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --info-color: #3498db;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --border-color: #ddd;
+            --text-color: #333;
+            --text-light: #777;
+            --critical: #AA0000;
+            --high: #DD4444;
+            --medium: #FFAA00;
+            --low: #2E97AE;
+            --info: #3366CC;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        h1, h2, h3, h4 {
+            margin-bottom: 15px;
+            color: var(--dark-color);
+        }
+
+        h1 {
+            font-size: 28px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 24px;
+            margin-top: 30px;
+        }
+
+        h3 {
+            font-size: 20px;
+            margin-top: 25px;
+        }
+
+        p {
+            margin-bottom: 15px;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .summary-item {
+            text-align: center;
+            padding: 20px;
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .summary-item h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .summary-item .value {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 32px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .score-good {
+            background-color: var(--secondary-color);
+        }
+
+        .score-warning {
+            background-color: var(--warning-color);
+        }
+
+        .score-danger {
+            background-color: var(--danger-color);
+        }
+
+        .chart-container {
+            margin: 20px 0;
+            height: 300px;
+        }
+
+        .findings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .findings-table th, .findings-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .findings-table th {
+            background-color: var(--light-color);
+            font-weight: bold;
+        }
+
+        .findings-table tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .severity-critical {
+            background-color: var(--critical);
+        }
+
+        .severity-high {
+            background-color: var(--high);
+        }
+
+        .severity-medium {
+            background-color: var(--medium);
+        }
+
+        .severity-low {
+            background-color: var(--low);
+        }
+
+        .severity-info {
+            background-color: var(--info);
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            background-color: #f8f9fa;
+            border: 1px solid #ccc;
+        }
+
+        .tab-container {
+            margin: 20px 0;
+        }
+
+        .tab-nav {
+            display: flex;
+            list-style: none;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .tab-nav li {
+            margin-right: 5px;
+        }
+
+        .tab-nav button {
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            background-color: #f1f1f1;
+            cursor: pointer;
+            border-radius: 5px 5px 0 0;
+            font-size: 14px;
+        }
+
+        .tab-nav button.active {
+            background-color: white;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .code-block {
+            background-color: #f1f2f3;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            overflow-x: auto;
+        }
+
+        pre {
+            margin: 0;
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre-wrap;
+        }
+
+        code {
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .finding-detail {
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+        }
+
+        .finding-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .finding-meta {
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .finding-description {
+            margin-bottom: 20px;
+        }
+
+        .location-info {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .impact-section, .remediation-section {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .impact-section h4, .remediation-section h4 {
+            margin-bottom: 10px;
+            color: var(--dark-color);
+        }
+
+        footer {
+            margin-top: 50px;
+            padding: 20px 0;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .contract-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .contract-info-table th, .contract-info-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .contract-info-table th {
+            width: 25%;
+            background-color: var(--light-color);
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .summary-card {
+                flex-direction: column;
+            }
+
+            .summary-item {
+                width: 100%;
+                margin-bottom: 20px;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+
+            .findings-table {
+                font-size: 14px;
+            }
+
+            .findings-table th, .findings-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">Innora-Sentinel Web3安全分析</div>
+            <div class="report-date">报告生成时间: {{ report_date }}</div>
+        </div>
+    </header>
+
+    <div class="container">
+        <h1>智能合约安全分析报告 - {{ contract.name }}</h1>
+
+        <div class="card">
+            <h2>合约基本信息</h2>
+            <table class="contract-info-table">
+                <tr>
+                    <th>合约名称</th>
+                    <td>{{ contract.name }}</td>
+                </tr>
+                <tr>
+                    <th>语言</th>
+                    <td>{{ contract.language }}</td>
+                </tr>
+                {% if contract.contract_type %}
+                <tr>
+                    <th>合约类型</th>
+                    <td>{{ contract.contract_type }}</td>
+                </tr>
+                {% endif %}
+                {% if contract.compiler_version %}
+                <tr>
+                    <th>编译器版本</th>
+                    <td>{{ contract.compiler_version }}</td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <th>源文件数量</th>
+                    <td>{{ contract.source_code|length }}</td>
+                </tr>
+                <tr>
+                    <th>分析ID</th>
+                    <td>{{ result.analysis_id }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="card summary-card">
+            <div class="summary-item">
+                <h3>安全评分</h3>
+                {% if result.summary.security_score >= 80 %}
+                <div class="score-circle score-good">{{ result.summary.security_score }}</div>
+                {% elif result.summary.security_score >= 60 %}
+                <div class="score-circle score-warning">{{ result.summary.security_score }}</div>
+                {% else %}
+                <div class="score-circle score-danger">{{ result.summary.security_score }}</div>
+                {% endif %}
+                <div>{{ result.summary.rating }}</div>
+            </div>
+
+            <div class="summary-item">
+                <h3>安全问题</h3>
+                <div class="value">{{ result.summary.total_issues }}</div>
+                <div>总问题数量</div>
+            </div>
+
+            <div class="summary-item">
+                <h3>严重分布</h3>
+                <div>
+                    {% if result.summary.severity_counts.critical > 0 %}
+                    <span class="severity-badge severity-critical">严重 {{ result.summary.severity_counts.critical }}</span>
+                    {% endif %}
+                    {% if result.summary.severity_counts.high > 0 %}
+                    <span class="severity-badge severity-high">高危 {{ result.summary.severity_counts.high }}</span>
+                    {% endif %}
+                    {% if result.summary.severity_counts.medium > 0 %}
+                    <span class="severity-badge severity-medium">中危 {{ result.summary.severity_counts.medium }}</span>
+                    {% endif %}
+                    {% if result.summary.severity_counts.low > 0 %}
+                    <span class="severity-badge severity-low">低危 {{ result.summary.severity_counts.low }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="summary-item">
+                <h3>代码统计</h3>
+                <div class="value">{{ result.statistics.lines_of_code }}</div>
+                <div>代码行数</div>
+                <div>({{ result.statistics.issues_per_kloc }} 问题/千行)</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>安全分析图表</h2>
+            <div class="chart-container">
+                {{ severity_viz|safe }}
+            </div>
+            <div class="chart-container">
+                {{ category_viz|safe }}
+            </div>
+        </div>
+
+        <div class="tab-container">
+            <ul class="tab-nav">
+                <li><button class="active" onclick="openTab(event, 'findings-tab')">安全发现</button></li>
+                <li><button onclick="openTab(event, 'tools-tab')">分析工具</button></li>
+                <li><button onclick="openTab(event, 'code-tab')">合约代码</button></li>
+            </ul>
+
+            <div id="findings-tab" class="tab-content active">
+                <h2>安全发现详情</h2>
+
+                {% if result.findings|length == 0 %}
+                <p>未发现安全问题，合约安全性良好！</p>
+                {% else %}
+
+                {% if result.summary.severity_counts.critical > 0 or result.summary.severity_counts.high > 0 %}
+                <h3>严重和高危问题</h3>
+                {% for finding in result.findings %}
+                {% if finding.severity == "critical" or finding.severity == "high" %}
+                <div class="finding-detail" id="finding-{{ finding.id|md5 }}">
+                    <div class="finding-header">
+                        <h3>{{ finding.title }}</h3>
+                        <span class="severity-badge severity-{{ finding.severity }}">{{ finding.severity }}</span>
+                    </div>
+
+                    <div class="finding-meta">
+                        <strong>类别:</strong> {{ finding.category }} |
+                        <strong>置信度:</strong> <span class="confidence-badge">{{ finding.confidence }}</span> |
+                        <strong>检测器:</strong> {{ finding.detector }}
+                    </div>
+
+                    <div class="finding-description">
+                        {{ finding.description|markdown|safe }}
+                    </div>
+
+                    <div class="location-info">
+                        <strong>位置:</strong> {{ finding.location.file_path }}:{{ finding.location.start_line }}-{{ finding.location.end_line }}
+                        {% if finding.location.function_name %}
+                        | <strong>函数:</strong> {{ finding.location.function_name }}
+                        {% endif %}
+                    </div>
+
+                    {% if finding.code_snippet %}
+                    <div class="code-block">
+                        <pre><code class="language-solidity">{{ finding.code_snippet }}</code></pre>
+                    </div>
+                    {% endif %}
+
+                    <div class="impact-section">
+                        <h4>影响</h4>
+                        <p>{{ finding.impact }}</p>
+                    </div>
+
+                    {% if finding.remediation %}
+                    <div class="remediation-section">
+                        <h4>修复建议</h4>
+                        <p>{{ finding.remediation }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+
+                {% if result.summary.severity_counts.medium > 0 %}
+                <h3>中等风险问题</h3>
+                {% for finding in result.findings %}
+                {% if finding.severity == "medium" %}
+                <div class="finding-detail" id="finding-{{ finding.id|md5 }}">
+                    <div class="finding-header">
+                        <h3>{{ finding.title }}</h3>
+                        <span class="severity-badge severity-{{ finding.severity }}">{{ finding.severity }}</span>
+                    </div>
+
+                    <div class="finding-meta">
+                        <strong>类别:</strong> {{ finding.category }} |
+                        <strong>置信度:</strong> <span class="confidence-badge">{{ finding.confidence }}</span> |
+                        <strong>检测器:</strong> {{ finding.detector }}
+                    </div>
+
+                    <div class="finding-description">
+                        {{ finding.description|markdown|safe }}
+                    </div>
+
+                    <div class="location-info">
+                        <strong>位置:</strong> {{ finding.location.file_path }}:{{ finding.location.start_line }}-{{ finding.location.end_line }}
+                        {% if finding.location.function_name %}
+                        | <strong>函数:</strong> {{ finding.location.function_name }}
+                        {% endif %}
+                    </div>
+
+                    {% if finding.code_snippet %}
+                    <div class="code-block">
+                        <pre><code class="language-solidity">{{ finding.code_snippet }}</code></pre>
+                    </div>
+                    {% endif %}
+
+                    <div class="impact-section">
+                        <h4>影响</h4>
+                        <p>{{ finding.impact }}</p>
+                    </div>
+
+                    {% if finding.remediation %}
+                    <div class="remediation-section">
+                        <h4>修复建议</h4>
+                        <p>{{ finding.remediation }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+
+                {% if result.summary.severity_counts.low > 0 or result.summary.severity_counts.info > 0 %}
+                <h3>低风险和信息问题</h3>
+                <table class="findings-table">
+                    <thead>
+                        <tr>
+                            <th>标题</th>
+                            <th>严重性</th>
+                            <th>类别</th>
+                            <th>位置</th>
+                            <th>检测器</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for finding in result.findings %}
+                        {% if finding.severity == "low" or finding.severity == "info" %}
+                        <tr>
+                            <td>{{ finding.title }}</td>
+                            <td><span class="severity-badge severity-{{ finding.severity }}">{{ finding.severity }}</span></td>
+                            <td>{{ finding.category }}</td>
+                            <td>
+                                {{ finding.location.file_path.split('/')[-1] }}:{{ finding.location.start_line }}
+                            </td>
+                            <td>{{ finding.detector }}</td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+
+                {% endif %}
+            </div>
+
+            <div id="tools-tab" class="tab-content">
+                <h2>分析工具信息</h2>
+
+                <p><strong>使用的工具:</strong> {{ result.tools_used|join(', ') }}</p>
+
+                <table class="findings-table">
+                    <thead>
+                        <tr>
+                            <th>工具名称</th>
+                            <th>检测到的问题</th>
+                            <th>类型</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set tool_findings = {} %}
+                        {% for finding in result.findings %}
+                            {% if finding.detector not in tool_findings %}
+                                {% set _ = tool_findings.update({finding.detector: 0}) %}
+                            {% endif %}
+                            {% set _ = tool_findings.update({finding.detector: tool_findings[finding.detector] + 1}) %}
+                        {% endfor %}
+
+                        {% for tool in result.tools_used %}
+                            {% set tool_type = "静态分析" if tool == "slither" else "形式化验证" if tool == "mythril" else "动态测试" if tool == "foundry" else "AI分析" if tool == "ai" else "其他分析" %}
+                            <tr>
+                                <td>{{ tool }}</td>
+                                <td>{{ tool_findings.get(tool, 0) }}</td>
+                                <td>{{ tool_type }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <div class="card">
+                    <h3>类别分布</h3>
+                    <table class="findings-table">
+                        <thead>
+                            <tr>
+                                <th>类别</th>
+                                <th>问题数量</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for category, count in result.statistics.category_distribution.items() %}
+                            <tr>
+                                <td>{{ category }}</td>
+                                <td>{{ count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>文件分布</h3>
+                    <table class="findings-table">
+                        <thead>
+                            <tr>
+                                <th>文件</th>
+                                <th>问题数量</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file, count in result.statistics.affected_files.items() %}
+                            <tr>
+                                <td>{{ file }}</td>
+                                <td>{{ count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="code-tab" class="tab-content">
+                <h2>合约代码</h2>
+
+                <div class="tab-container">
+                    <ul class="tab-nav">
+                        {% for file_path, content in contract.source_code.items() %}
+                        <li><button {% if loop.first %}class="active"{% endif %} onclick="openTab(event, 'file-{{ loop.index }}')">{{ file_path.split('/')[-1] }}</button></li>
+                        {% endfor %}
+                    </ul>
+
+                    {% for file_path, content in contract.source_code.items() %}
+                    <div id="file-{{ loop.index }}" class="tab-content {% if loop.first %}active{% endif %}">
+                        <h3>{{ file_path }}</h3>
+                        <div class="code-block">
+                            <pre><code class="language-solidity">{{ content }}</code></pre>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>本报告由Innora-Sentinel Web3安全分析工具自动生成</p>
+            <p>© {{ report_date.split(' ')[0].split('-')[0] }} Innora-Sentinel</p>
+        </div>
+    </footer>
+
+    <script>
+        // 选项卡切换
+        function openTab(evt, tabId) {
+            var i, tabcontent, tablinks;
+
+            // 隐藏所有选项卡内容
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+                tabcontent[i].classList.remove("active");
+            }
+
+            // 取消所有按钮的激活状态
+            tablinks = document.getElementsByTagName("button");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+
+            // 显示当前选项卡，并添加激活按钮
+            document.getElementById(tabId).style.display = "block";
+            document.getElementById(tabId).classList.add("active");
+            evt.currentTarget.className += " active";
+        }
+
+        // 语法高亮
+        document.addEventListener('DOMContentLoaded', (event) => {
+            document.querySelectorAll('pre code').forEach((block) => {
+                hljs.highlightElement(block);
+            });
+        });
+    </script>
+</body>
+</html>

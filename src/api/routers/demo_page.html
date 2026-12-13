@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel Demo — AI 安全分析在线演示</title>
+<style>
+:root {
+  --primary: #0B1F3A;
+  --accent: #1E88E5;
+  --accent2: #00ACC1;
+  --gold: #FFB300;
+  --bg: #0D1117;
+  --bg-card: #161B22;
+  --bg-input: #21262D;
+  --border: #30363D;
+  --text: #E6EDF3;
+  --text-dim: #8B949E;
+  --green: #3FB950;
+  --red: #F85149;
+  --yellow: #D29922;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  background: linear-gradient(135deg, var(--primary) 0%, #1a3a5c 100%);
+  padding: 3rem 2rem 2.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.header h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+.header h1 .accent { color: var(--accent); }
+.header p {
+  color: var(--text-dim);
+  font-size: 1.05rem;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.header .badges {
+  margin-top: 1.2rem;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.badge {
+  background: rgba(30, 136, 229, 0.15);
+  border: 1px solid rgba(30, 136, 229, 0.4);
+  color: var(--accent);
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.main {
+  flex: 1;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+}
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+}
+.card h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--text);
+}
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.dropzone:hover, .dropzone.dragover {
+  border-color: var(--accent);
+  background: rgba(30, 136, 229, 0.05);
+}
+.dropzone .icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+.dropzone p { color: var(--text-dim); font-size: 0.95rem; }
+.dropzone .formats {
+  margin-top: 0.8rem;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+.dropzone.has-file {
+  border-color: var(--green);
+  background: rgba(63, 185, 80, 0.05);
+}
+.dropzone .filename {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 1rem;
+}
+.btn {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn:hover { background: #1976D2; transform: translateY(-1px); }
+.btn:disabled {
+  background: var(--bg-input);
+  color: var(--text-dim);
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-input);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 1rem 0;
+}
+.progress-bar .fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px;
+  transition: width 0.3s ease;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.status-line {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.result-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.stat {
+  background: var(--bg-input);
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+}
+.stat .value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.stat .label {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  margin-top: 0.3rem;
+}
+.stat.risk-high .value { color: var(--red); }
+.stat.risk-medium .value { color: var(--yellow); }
+.stat.risk-low .value { color: var(--green); }
+.findings-list {
+  margin-top: 1rem;
+}
+.finding {
+  background: var(--bg-input);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 0.6rem;
+  border-left: 3px solid var(--yellow);
+}
+.finding.severity-critical { border-left-color: var(--red); }
+.finding.severity-high { border-left-color: #FF7043; }
+.finding.severity-medium { border-left-color: var(--yellow); }
+.finding.severity-low { border-left-color: var(--green); }
+.finding .title {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.finding .meta {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  margin-top: 0.25rem;
+}
+.finding .desc {
+  font-size: 0.84rem;
+  color: var(--text-dim);
+  margin-top: 0.35rem;
+}
+.error-msg {
+  background: rgba(248, 81, 73, 0.1);
+  border: 1px solid rgba(248, 81, 73, 0.4);
+  color: var(--red);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}
+.hidden { display: none !important; }
+.footer {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  border-top: 1px solid var(--border);
+}
+.footer a { color: var(--accent); text-decoration: none; }
+.footer a:hover { text-decoration: underline; }
+.report-frame {
+  width: 100%;
+  min-height: 500px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Sentinel <span class="accent">Demo</span></h1>
+  <p>AI 驱动的下一代安全分析平台 — 在线演示。上传样本文件，即刻获得安全分析报告。</p>
+  <div class="badges">
+    <span class="badge">1017 分析工具</span>
+    <span class="badge">盲测召回 0.927</span>
+    <span class="badge">误报 0/96</span>
+    <span class="badge">6 格式 + 固件</span>
+    <span class="badge">45 CVEs</span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- 上传区 -->
+  <div class="card" id="upload-card">
+    <h2>上传样本</h2>
+    <div class="dropzone" id="dropzone">
+      <div class="icon">📁</div>
+      <p id="dropzone-text">点击选择或拖拽文件到此处</p>
+      <div class="formats" id="dropzone-formats">
+        支持: .apk .ipa .elf .so .bin .img .exe .dll .rsc .cfg .zip .xml .java .kt .smali .py .js（最大 20MB）
+      </div>
+    </div>
+    <input type="file" id="file-input" class="hidden"
+           accept=".apk,.ipa,.elf,.so,.bin,.img,.exe,.dll,.rsc,.cfg,.zip,.xml,.java,.kt,.smali,.py,.js">
+    <div style="text-align:center; margin-top: 1.5rem;">
+      <button class="btn" id="scan-btn" disabled>开始扫描</button>
+    </div>
+    <div id="error-box" class="error-msg hidden"></div>
+  </div>
+
+  <!-- 进度区 -->
+  <div class="card hidden" id="progress-card">
+    <h2>扫描中…</h2>
+    <div class="progress-bar"><div class="fill" id="progress-fill" style="width: 30%"></div></div>
+    <p class="status-line" id="status-text">正在上传样本…</p>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="card hidden" id="result-card">
+    <h2>扫描结果</h2>
+    <div class="result-summary" id="result-summary"></div>
+    <div id="findings-section">
+      <h2 style="font-size: 1.05rem;">发现列表</h2>
+      <div class="findings-list" id="findings-list"></div>
+    </div>
+    <div style="text-align:center; margin-top: 1.5rem;">
+      <button class="btn btn-secondary" id="new-scan-btn">扫描新样本</button>
+      <button class="btn" id="view-report-btn">查看完整报告</button>
+    </div>
+  </div>
+
+  <!-- 报告区 -->
+  <div class="card hidden" id="report-card">
+    <h2>完整报告</h2>
+    <iframe class="report-frame" id="report-frame"></iframe>
+    <div style="text-align:center; margin-top: 1rem;">
+      <button class="btn btn-secondary" id="back-to-result-btn">返回结果</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <p>Innora-Sentinel — AI 驱动的下一代安全分析平台 · <a href="https://innora.ai" target="_blank">innora.ai</a> · <a href="https://github.com/sgInnora/sentinel-reverse" target="_blank">GitHub</a></p>
+  <p style="margin-top: 0.4rem;">演示环境 · 样本将在 1 小时后自动清除 · 限流 10 次/分钟/IP</p>
+</div>
+
+<script>
+const API_BASE = (function() {
+  // 动态计算 API base：页面在子路径下（如 /sentinel-demo/）时自动带上前缀
+  const p = window.location.pathname;
+  const dir = p.substring(0, p.lastIndexOf('/') + 1);  // '/sentinel-demo/' or '/'
+  return dir.replace(/\/$/, '') + '/api/v1/demo';    // '/sentinel-demo/api/v1/demo' or '/api/v1/demo'
+})();
+let selectedFile = null;
+let currentScanId = null;
+
+const $ = (id) => document.getElementById(id);
+
+// ---- 上传交互 ----
+const dropzone = $('dropzone');
+const fileInput = $('file-input');
+
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length > 0) selectFile(e.target.files[0]);
+});
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('dragover');
+});
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length > 0) selectFile(e.dataTransfer.files[0]);
+});
+
+function selectFile(file) {
+  const maxSize = 20 * 1024 * 1024;
+  if (file.size > maxSize) {
+    showError(`文件过大: ${(file.size / 1024 / 1024).toFixed(1)}MB > 20MB 上限`);
+    return;
+  }
+  hideError();
+  selectedFile = file;
+  dropzone.classList.add('has-file');
+  $('dropzone-text').innerHTML = `<span class="filename">${escapeHtml(file.name)}</span><br>(${(file.size / 1024).toFixed(1)} KB)`;
+  $('scan-btn').disabled = false;
+}
+
+// ---- 扫描流程 ----
+$('scan-btn').addEventListener('click', startScan);
+
+async function startScan() {
+  if (!selectedFile) return;
+  $('upload-card').classList.add('hidden');
+  $('progress-card').classList.remove('hidden');
+  setProgress(30, '正在上传样本…');
+
+  try {
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    setProgress(60, '正在执行安全分析…');
+    const resp = await fetch(`${API_BASE}/scan`, { method: 'POST', body: formData });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.detail || `扫描失败 (HTTP ${resp.status})`);
+    }
+    const data = await resp.json();
+    currentScanId = data.scan_id;
+    setProgress(100, '扫描完成');
+    setTimeout(() => showResult(data), 400);
+  } catch (e) {
+    showError(e.message);
+    $('progress-card').classList.add('hidden');
+    $('upload-card').classList.remove('hidden');
+  }
+}
+
+function setProgress(pct, text) {
+  $('progress-fill').style.width = pct + '%';
+  $('status-text').textContent = text;
+}
+
+// ---- 结果展示 ----
+function showResult(data) {
+  $('progress-card').classList.add('hidden');
+  $('result-card').classList.remove('hidden');
+  const s = data.summary || {};
+  const riskClass = (s.risk_level || 'low').toLowerCase().includes('high') ? 'risk-high'
+    : (s.risk_level || '').toLowerCase().includes('medium') ? 'risk-medium' : 'risk-low';
+  $('result-summary').innerHTML = `
+    <div class="stat ${riskClass}">
+      <div class="value">${escapeHtml(String(s.risk_level || 'N/A'))}</div>
+      <div class="label">风险等级</div>
+    </div>
+    <div class="stat">
+      <div class="value">${s.total_findings ?? 0}</div>
+      <div class="label">发现总数</div>
+    </div>
+    <div class="stat">
+      <div class="value">${s.critical_findings ?? 0}</div>
+      <div class="label">严重</div>
+    </div>
+    <div class="stat">
+      <div class="value">${s.high_findings ?? 0}</div>
+      <div class="label">高危</div>
+    </div>
+    <div class="stat">
+      <div class="value">${s.medium_findings ?? 0}</div>
+      <div class="label">中危</div>
+    </div>
+    <div class="stat">
+      <div class="value">${s.low_findings ?? 0}</div>
+      <div class="label">低危</div>
+    </div>
+  `;
+  const findings = data.findings || [];
+  if (findings.length === 0) {
+    $('findings-list').innerHTML = '<p style="color: var(--text-dim); text-align: center; padding: 1.5rem;">未发现安全问题 ✓</p>';
+  } else {
+    $('findings-list').innerHTML = findings.slice(0, 20).map(f => `
+      <div class="finding severity-${escapeHtml(String(f.severity || 'medium')).toLowerCase()}">
+        <div class="title">${escapeHtml(String(f.title || f.rule || '发现'))}</div>
+        <div class="meta">${escapeHtml(String(f.category || ''))} ${f.file ? '· ' + escapeHtml(String(f.file)) : ''} ${f.line ? ':' + f.line : ''}</div>
+        ${f.description ? `<div class="desc">${escapeHtml(String(f.description)).slice(0, 200)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+}
+
+// ---- 报告查看 ----
+$('view-report-btn').addEventListener('click', async () => {
+  if (!currentScanId) return;
+  $('result-card').classList.add('hidden');
+  $('report-card').classList.remove('hidden');
+  try {
+    const resp = await fetch(`${API_BASE}/scan/${currentScanId}/html`);
+    if (!resp.ok) throw new Error(`报告加载失败 (HTTP ${resp.status})`);
+    const html = await resp.text();
+    $('report-frame').srcdoc = html;
+  } catch (e) {
+    showError(e.message);
+  }
+});
+$('back-to-result-btn').addEventListener('click', () => {
+  $('report-card').classList.add('hidden');
+  $('result-card').classList.remove('hidden');
+});
+
+// ---- 新扫描 ----
+$('new-scan-btn').addEventListener('click', () => {
+  selectedFile = null;
+  currentScanId = null;
+  dropzone.classList.remove('has-file');
+  $('dropzone-text').textContent = '点击选择或拖拽文件到此处';
+  $('scan-btn').disabled = true;
+  fileInput.value = '';
+  $('result-card').classList.add('hidden');
+  $('upload-card').classList.remove('hidden');
+});
+
+// ---- 工具函数 ----
+function showError(msg) {
+  const box = $('error-box');
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+function hideError() {
+  $('error-box').classList.add('hidden');
+}
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+// ---- 启动时健康检查 ----
+(async () => {
+  try {
+    const resp = await fetch(`${API_BASE}/health`);
+    const data = await resp.json();
+    if (!data.demo_mode) {
+      showError('演示模式未在此部署上启用（SENTINEL_DEMO_MODE=0）。');
+    }
+  } catch (e) {
+    showError('无法连接演示服务 API。');
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+id: mobile_security_analysis
+name: 移动应用安全分析模板
+description: 用于分析移动应用(APK/IPA)的安全问题和隐私风险
+version: 1.0.0
+category: security
+tags:
+  - mobile
+  - android
+  - ios
+  - apk
+  - ipa
+  - security
+author: Innora Team
+created_at: "2025-04-11T18:00:00Z"
+models:
+  - claude-3-opus-20240229
+  - claude-3-sonnet-20240229
+  - gpt-4-turbo
+required_params:
+  - analysis_results
+  - application_info
+optional_params:
+  - platform
+  - permissions
+  - components
+  - api_usage
+  - decompiled_code
+  - libraries
+  - network_traffic
+  - sensitive_apis
+
+template: |
+  # 移动应用安全分析报告
+
+  ## 应用信息
+
+  {{application_info}}
+
+  {% if platform %}
+  平台: {{platform}}
+  {% endif %}
+
+  ## 分析结果概述
+
+  {{analysis_results}}
+
+  {% if permissions %}
+  ## 权限分析
+
+  {{permissions}}
+  {% endif %}
+
+  {% if components %}
+  ## 组件分析
+
+  {{components}}
+  {% endif %}
+
+  {% if api_usage %}
+  ## API使用情况
+
+  {{api_usage}}
+  {% endif %}
+
+  {% if decompiled_code %}
+  ## 关键反编译代码
+
+  ```
+  {{decompiled_code}}
+  ```
+  {% endif %}
+
+  {% if libraries %}
+  ## 第三方库分析
+
+  {{libraries}}
+  {% endif %}
+
+  {% if network_traffic %}
+  ## 网络流量分析
+
+  {{network_traffic}}
+  {% endif %}
+
+  {% if sensitive_apis %}
+  ## 敏感API调用
+
+  {{sensitive_apis}}
+  {% endif %}
+
+  ## 请提供以下移动应用安全分析:
+
+  1. 安全风险总结:
+     - 关键安全风险清单
+     - 风险严重性评级
+     - 整体安全风险评分(1-10)
+     - 最严重的安全问题概述
+
+  2. 详细安全漏洞分析:
+     - 不安全数据存储问题
+     - 不安全通信问题
+     - 不足的加密实现
+     - 认证和授权缺陷
+     - 二进制保护措施不足
+     - 代码质量和安全缺陷
+     - 潜在的逆向工程风险
+     - WebView相关安全问题
+     - 深度链接安全问题
+     - 组件暴露和访问控制
+     - 日志和调试信息泄露
+
+  3. 权限和隐私分析:
+     - 过度请求权限评估
+     - 敏感权限使用分析
+     - 隐私数据收集和处理
+     - 个人数据处理合规性
+     - 数据传输和存储安全性
+     - 与第三方共享数据的风险
+
+  4. 应用保护评估:
+     - 代码混淆有效性
+     - 反调试保护
+     - 篡改检测措施
+     - 根检测实现
+     - 证书固定实现
+     - 应用签名验证
+
+  5. 第三方库评估:
+     - 已知漏洞库识别
+     - 过时库分析
+     - 不安全配置检测
+     - 广告/分析库隐私风险
+
+  6. 针对每个主要安全问题的修复建议:
+     - 漏洞修复的技术建议
+     - 安全编码最佳实践
+     - 具体代码修改建议
+     - 优先修复建议
+     - 安全增强选项
+
+  7. 对应用安全性的整体评估:
+     - 关键安全优势
+     - 主要安全弱点
+     - 与行业平均水平比较
+     - 安全成熟度评估
+     - 安全防护机制有效性
+
+  8. 监管合规性考虑:
+     - GDPR合规问题
+     - CCPA合规问题
+     - 应用商店政策合规性
+     - 针对特定行业的合规考虑
+
+  请提供详细、实用的安全分析，重点关注对用户数据安全和隐私最具风险的问题，提供明确的改进建议和优先级排序。

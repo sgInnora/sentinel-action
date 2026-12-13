@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "entity_type": "vulnerability",
+        "name": "CVE-2025-1001",
+        "description": "Stack overflow vulnerability in libFooBar 3.2.1",
+        "attributes": {
+          "severity": {
+            "name": "severity",
+            "value": "high",
+            "data_type": "string"
+          },
+          "cvss_score": {
+            "name": "cvss_score",
+            "value": "8.2",
+            "data_type": "number"
+          }
+        }
+      },
+      {
+        "entity_type": "code_function",
+        "name": "process_input",
+        "description": "Processes user input and validates it",
+        "attributes": {
+          "signature": {
+            "name": "signature",
+            "value": "int process_input(char *input, size_t len)",
+            "data_type": "string"
+          },
+          "source_file": {
+            "name": "source_file",
+            "value": "src/input.c",
+            "data_type": "string"
+          }
+        }
+      },
+      {
+        "entity_type": "mitigation",
+        "name": "Input Validation Fix",
+        "description": "Apply proper input validation and boundary checks",
+        "attributes": {
+          "severity": {
+            "name": "severity",
+            "value": "high",
+            "data_type": "string"
+          }
+        }
+      }
+    ],
+    "relations": [
+      {
+        "relation_type": "affects",
+        "source_id": "entity-vulnerability-001",
+        "target_id": "entity-code_function-001",
+        "directed": true,
+        "weight": 1.0,
+        "confidence": 0.95
+      },
+      {
+        "relation_type": "mitigates",
+        "source_id": "entity-mitigation-001",
+        "target_id": "entity-vulnerability-001",
+        "directed": true,
+        "weight": 1.0,
+        "confidence": 0.98
+      }
+    ]
+  }
+]

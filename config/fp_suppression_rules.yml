@@ -1,0 +1,541 @@
+# Innora Sentinel — H1 APK Analysis False Positive Suppression Rules v2.0
+# Based on 30-round CIC discussion (Opus 4.6 + Gemini 3.1 Pro)
+# Date: 2026-03-10
+# Purpose: Automatically suppress known FPs and flag findings requiring verification
+
+version: "2.0"
+last_updated: "2026-03-10"
+
+# ============================================================
+# SECTION 1: AUTO-SUPPRESS (Always false positives)
+# ============================================================
+suppressions:
+  - id: FP-FIREBASE-KEY
+    description: "Firebase API keys (AIzaSy prefix) are public by design"
+    finding_type: HARDCODED_SECRET
+    match:
+      pattern: "AIzaSy[A-Za-z0-9_\\-]{33}"
+    justification: "Public client-side identifier. Access controlled by Firebase Security Rules, not key secrecy."
+    action: suppress
+    references:
+      - "Grok R4 (ABANDONED)"
+      - "https://firebase.google.com/docs/projects/api-keys"
+
+  - id: FP-SENTRY-DSN
+    description: "Sentry DSN keys are public project identifiers"
+    finding_type: HARDCODED_SECRET
+    match:
+      pattern: "https://[a-f0-9]{32}@o\\d+\\.ingest\\.sentry\\.io/\\d+"
+    justification: "Public, write-only key for error reporting. Cannot read data."
+    action: suppress
+    references:
+      - "Slack R5 (Informative)"
+
+  - id: FP-MIXPANEL-TOKEN
+    description: "Mixpanel project tokens are public write-only identifiers"
+    finding_type: HARDCODED_SECRET
+    match:
+      pattern: "[a-f0-9]{32}"
+      context: "mixpanel"
+    justification: "Public token for analytics data submission. Cannot read analytics data."
+    action: suppress
+
+  - id: FP-GOOGLE-MAPS-KEY
+    description: "Google Maps API keys are restricted by app signing"
+    finding_type: HARDCODED_SECRET
+    match:
+      pattern: "AIzaSy[A-Za-z0-9_\\-]{33}"
+      context: "maps|geo|places"
+    justification: "Key restricted by GCP to specific app signature + package name."
+    action: suppress
+
+  - id: FP-ALLOW-BACKUP
+    description: "allowBackup=true is standard, limited to app sandbox"
+    finding_type: ALLOW_BACKUP_ENABLED
+    justification: "Auto-backup sandboxed on non-rooted devices. Not a security vulnerability per most BBPs."
+    action: suppress
+    references:
+      - "Grok R1 (adb backup scope misunderstanding)"
+
+  - id: FP-PLAINTEXT-SHAREDPREFS
+    description: "SharedPreferences plaintext storage is standard Android practice"
+    finding_type: PLAINTEXT_IN_SHARED_PREFERENCES
+    justification: "Private sandbox, inaccessible without root. Standard for non-secret data."
+    action: suppress
+    references:
+      - "Slack R4 (Informative)"
+
+  - id: FP-PROMPT-INJECTION
+    description: "LLM prompt injection is a known model limitation"
+    finding_type: PROMPT_INJECTION
+    justification: "Known limitation of all LLMs. Most AI BBPs exclude this."
+    action: suppress
+    references:
+      - "Grok API R1 (Informative)"
+      - "Grok API R2 (Informative)"
+
+  - id: FP-URL-CREDS-LOCALHOST
+    description: "URL with credentials pointing to localhost/placeholder"
+    finding_type: HARDCODED_URL_WITH_CREDENTIALS
+    match:
+      pattern: "(localhost|127\\.0\\.0\\.1|10\\.0\\.2|admin:admin@|user:password@|test:test@|:password@|:admin@)"
+    justification: "Test/placeholder credentials, not production secrets."
+    action: suppress
+
+  # ── Web3 / Wallet additions (Jupiter 实战诚实排除经验, 2026-06-22) ──────────
+  - id: FP-WEB3-TINK-AES-ECB
+    description: "AES/ECB inside Google Tink AES-CMAC/EAX is a correct PRF block, not ECB misuse"
+    finding_type: WEAK_CRYPTO_ECB
+    match:
+      context: "tink|aes-?cmac|aes-?eax|omac|prf|subkey"
+    justification: "Tink AES-CMAC/EAX use single-block AES-ECB as a MAC/PRF primitive (NIST SP 800-38B); mode is correct."
+    action: suppress
+    references: ["Jupiter CRYPTO-03 (excluded)"]
+
+  - id: FP-WEB3-AES-SIV-CONST-IV
+    description: "AES-SIV with constant/zero IV is by-design (nonce-misuse-resistant)"
+    finding_type: STATIC_IV
+    match:
+      context: "aes-?siv|\\bsiv\\b|deterministic"
+    justification: "AES-SIV is nonce-misuse-resistant; a constant/zero synthetic IV is intended usage."
+    action: suppress
+    references: ["Jupiter excluded"]
+
+  - id: FP-WEB3-ENCRYPTED-SHARED-PREFS
+    description: "EncryptedSharedPreferences (AES256-SIV/GCM, KeyStore-backed) is correct secure storage"
+    finding_type: PLAINTEXT_IN_SHARED_PREFERENCES
+    match:
+      context: "EncryptedSharedPreferences|androidx.security.crypto|MasterKey"
+    justification: "Value encrypted via Tink keyset bound to AndroidKeyStore. Not plaintext."
+    action: suppress
+    references: ["Jupiter DS-04 (positive confirm)"]
+
+  - id: FP-WEB3-OAUTH-PKCE
+    description: "OAuth custom-scheme/code leak is mitigated when PKCE is used"
+    finding_type: CUSTOM_SCHEME_HIJACK
+    match:
+      context: "code_challenge|code_verifier|pkce|S256"
+    justification: "PKCE code_verifier is an app-side secret absent from redirect/log; a leaked authorization code cannot be exchanged."
+    action: suppress
+    references: ["Jupiter OAuth-hijack + F-IL1 (excluded, PKCE)"]
+
+  - id: FP-WEB3-PRIVY-CLIENT-ID
+    description: "Privy appClientId is a public client identifier by design"
+    finding_type: HARDCODED_SECRET
+    match:
+      pattern: "client-[A-Za-z0-9]{40,}"
+    justification: "Privy appClientId is a client-public OAuth-style identifier; does not authorize server-side operations alone."
+    action: suppress
+    references: ["Jupiter JM-21"]
+
+  - id: FP-WEB3-INVALID-CRYPTO-ADDR
+    description: "Hardcoded crypto address that fails checksum is a placeholder, not a live receive address"
+    finding_type: HARDCODED_CRYPTO_ADDRESS
+    match:
+      context: "placeholder|example|invalid|bech32 checksum|checksum fail"
+    justification: "Address fails on-chain validation (e.g. bech32 checksum); a UI placeholder with no funds-misdirection risk."
+    action: suppress
+    references: ["Jupiter N-HC3 (excluded, invalid BTC addr)"]
+
+  - id: FP-WEB3-RANDOM-WS-NONCE
+    description: "java.util.Random for a WebSocket Sec-WebSocket-Key nonce is acceptable (RFC 6455)"
+    finding_type: WEAK_RANDOM
+    match:
+      context: "sec-websocket-key|websocket.*nonce|rfc.?6455"
+    justification: "RFC 6455 nonce is anti-cache-poisoning, not a security credential; non-CSPRNG is a code-quality note."
+    action: suppress
+    references: ["Jupiter CRYPTO-01 (excluded)"]
+
+  - id: FP-WEB3-RELEASE-LOG-NONE
+    description: "OkHttp/Privy BODY logging is disabled in Release builds (Level.NONE)"
+    finding_type: SENSITIVE_DATA_LOGGING
+    match:
+      context: "Level\\.NONE|PrivyLogLevel\\.NONE|BuildConfig\\.DEBUG"
+    justification: "Verbose HTTP body/header logging gated to Debug/Dev/Staging; Release sets NONE."
+    action: suppress
+    references: ["Jupiter L-05/L-06 (excluded)"]
+
+  - id: FP-WEB3-JSBRIDGE-ORIGIN-CHECKED
+    description: "WebView postMessage bridge with origin validation is not exploitable"
+    finding_type: WEBVIEW_JS_BRIDGE_INSECURE
+    match:
+      context: "event\\.origin|window\\.location\\.origin|event\\.source|origin validation"
+    justification: "Bridge confined to a fixed-origin iframe and validates message origin; forged-port handoff rejected."
+    action: suppress
+    references: ["Jupiter Privy AndroidProxy (excluded)"]
+
+  - id: FP-WEB3-MPC-NO-LOCAL-MNEMONIC
+    description: "MPC embedded wallet has no local mnemonic; on-device mnemonic-decryption findings N/A"
+    finding_type: LOCAL_MNEMONIC_AT_RISK
+    match:
+      context: "mpc|privy|2-of-2|threshold|\\bsss\\b|key share"
+    justification: "Privy/MPC social wallet keeps key shares server/iframe-side; no local mnemonic blob for this wallet type."
+    action: suppress
+    references: ["Jupiter section 10 (MPC clarification)"]
+
+  - id: FP-WEB3-PUBKEY-NOT-SECRET
+    description: "Solana/EVM public key or address in logs/reports is public information"
+    finding_type: SENSITIVE_DATA_LOGGING
+    match:
+      context: "publicKey|public key|wallet address|base58 address|pub_id"
+    justification: "On-chain public key/address is public by definition; logging it is a privacy/tracking note, not secret disclosure."
+    action: suppress
+    references: ["Jupiter L-01/L-02 (pubkey is public)"]
+
+
+  # ── NEW-9 补充 (10轮 R2/R3: mini_test FP 类型, 2026-10-25) ──────────────
+  - id: FP-MIN-SDK-RECOMMENDATION
+    description: "Minimum SDK version recommendations are best-practice guidance, not vulnerabilities"
+    finding_type_pattern: ".*[Mm]inimum [Ss][Dd][Kk].*"
+    match:
+      pattern: "Minimum SDK|minimum sdk|minSdkVersion"
+    justification: "SDK version recommendation is a code-quality suggestion; not exploitable."
+    action: suppress
+    references:
+      - "10-round R2 shadow verification: mini_test FP category"
+
+  - id: FP-PROTOCOL-REACHABILITY-INFO
+    description: "Protocol reachability test summaries are informational, not vulnerability findings"
+    finding_type_pattern: ".*[Pp]rotocol.*"
+    match:
+      pattern: "Tested \\d+ protocols, \\d+ reachable"
+    justification: "Protocol reachability summary reports coverage, not a security defect."
+    action: suppress
+    references:
+      - "10-round R2 shadow verification: mini_test FP category"
+
+  - id: FP-BUSINESS-ENDPOINT-ENUM
+    description: "Business API endpoint enumeration is reconnaissance info, not a vulnerability"
+    finding_type_pattern: ".*business_api_endpoint.*|.*[Ee]ndpoint [Ee]numeration.*"
+    match:
+      pattern: "business_api_endpoint:"
+    justification: "Endpoint listing documents attack surface; not itself exploitable."
+    action: suppress
+    references:
+      - "10-round R2 shadow verification: mini_test FP category"
+
+# ============================================================
+# SECTION 2: REQUIRE VERIFICATION (may be valid with proof)
+# ============================================================
+verifications:
+  - id: VERIFY-CERT-PINNING
+    description: "Missing cert pinning requires MITM proof with sensitive data capture"
+    finding_type: MISSING_CERTIFICATE_PINNING
+    action: require_verification
+    max_severity_without_proof: Info
+    instructions: |
+      1. Perform MITM with mitmproxy/Burp via stnel SSL bypass
+      2. Capture actual network traffic during app usage
+      3. Prove sensitive data (credentials, tokens, PII, financial) is interceptable
+      4. If only non-sensitive data: downgrade to Info
+      5. For financial apps: severity = HIGH if any auth tokens intercepted
+    references:
+      - "Grok R3 (corrected from High to Medium)"
+      - "Slack R3 (New, pending)"
+
+  - id: VERIFY-CUSTOM-SCHEME-HIJACK
+    description: "Custom scheme hijack requires PKCE check and token theft proof"
+    finding_type: CUSTOM_SCHEME_HIJACK
+    action: require_verification
+    instructions: |
+      1. Check if OAuth flow uses PKCE (code_challenge parameter)
+      2. If PKCE present: scheme hijack is mitigated, downgrade to Info
+      3. If no PKCE: prove authorization code can be intercepted
+      4. Check Android 12+ disambiguation dialog behavior
+      5. Prove end-to-end: hijacked code → token exchange → account access
+    references:
+      - "Grok R2 (corrected, PKCE not verified)"
+
+  - id: VERIFY-WEAK-RSA-KEY
+    description: "Weak RSA keys: cap at HIGH, require practical exploitability analysis"
+    finding_type: WEAK_RSA_KEY
+    action: cap_severity
+    max_severity: High
+    instructions: |
+      1. RSA-1024: cap at HIGH (factoring cost ~$50K, state-level threat)
+      2. RSA < 2048: cap at MEDIUM
+      3. Must describe practical attack scenario
+      4. Consider: is the key used for signing, encryption, or both?
+    references:
+      - "HZH-001 (RSA-1024, originally CVSS 9.1)"
+
+  - id: VERIFY-RN-DEVSETTINGS
+    description: "React Native DevSettings must be proven accessible in prod build"
+    finding_type: REACT_NATIVE_DEV_SETTINGS_ENABLED
+    action: require_verification
+    instructions: |
+      1. Install PRODUCTION APK (not debug build)
+      2. Shake device or run: adb shell input keyevent 82
+      3. If dev menu appears: VALID finding (High/Critical)
+      4. If no menu: FALSE POSITIVE (stripped in release build)
+      5. Screenshot/video required
+    references:
+      - "HZH RN DevSettings (CIC R2b: SUBMIT if verified)"
+
+  - id: VERIFY-DEBUG-ACTIVITY
+    description: "Debug activities must be proven reachable in production"
+    finding_type: DEBUGGABLE_COMPONENT_EXPORTED
+    action: require_verification
+    instructions: |
+      1. Check if activity is exported (AndroidManifest.xml)
+      2. If exported: try adb shell am start -n <package>/<activity>
+      3. If not exported: check for deeplink routing paths
+      4. If not reachable: INFORMATIVE (bad practice, not exploitable)
+    references:
+      - "HZH-005 (Debug env switcher, NEEDS_WORK)"
+
+  - id: VERIFY-WEBVIEW-BRIDGE-TRUST
+    description: "WebView JS bridge trust requires proof of untrusted domain access"
+    finding_type: WEBVIEW_JS_BRIDGE_INSECURE
+    action: require_verification
+    instructions: |
+      1. Identify all domains loaded in WebView
+      2. Check if untrusted/third-party domains can access bridge methods
+      3. If only first-party domains: LOW risk
+      4. If third-party domains with bridge access: HIGH (supply chain risk)
+      5. Must demonstrate: craft JS payload → call native bridge method
+    references:
+      - "HZH-011 (third-party bridge trust, CIC R2b: SUBMIT)"
+
+  - id: VERIFY-CLEARTEXT-TRAFFIC
+    description: "Cleartext traffic must capture actual sensitive data"
+    finding_type: CLEARTEXT_HTTP_TRAFFIC_PERMITTED
+    action: require_verification
+    instructions: |
+      1. Capture network traffic during normal app usage
+      2. Filter for HTTP (non-HTTPS) requests
+      3. Prove sensitive data (auth tokens, PII, financial) in cleartext
+      4. If only non-sensitive (images, CDN): downgrade to Info
+    references:
+      - "HZH-002 (cleartext + empty NSC)"
+
+  - id: VERIFY-JWT-IN-ASSETS
+    description: "JWT in assets: check claims before suppressing"
+    finding_type: HARDCODED_JWT
+    action: require_verification
+    instructions: |
+      1. Decode JWT header and payload (base64)
+      2. Check 'exp' claim: if expired or very old → likely test data → suppress
+      3. Check 'aud' claim: if points to production API → HIGH risk
+      4. Check 'iss' claim: if matches production issuer → HIGH risk
+      5. If 'sub' contains real user ID → CRITICAL
+      6. Placeholder/example JWTs (jwt.io examples) → suppress
+
+  - id: VERIFY-URL-CREDS-EXTERNAL
+    description: "URL with credentials to external domains requires validation"
+    finding_type: HARDCODED_URL_WITH_CREDENTIALS
+    action: require_verification
+    match:
+      pattern: "https?://[^@]+@(?!localhost|127\\.0\\.0\\.1)"
+    instructions: |
+      1. Extract domain and credentials from URL
+      2. Test if credentials are valid against the endpoint
+      3. If valid production credentials: CRITICAL
+      4. If invalid/expired: suppress
+      5. If test/staging environment: MEDIUM
+
+  - id: OUTOFSCOPE-ROOT-ATTACKS
+    description: "Root-required attacks: check program scope first"
+    finding_type_pattern: ".*_ROOT_REQUIRED"
+    action: cap_severity
+    max_severity: Info
+    instructions: |
+      1. Check BBP scope: does it explicitly include rooted device scenarios?
+      2. If scope includes: report as normal
+      3. If scope excludes (most programs): mark as Info/Out-of-Scope
+    references:
+      - "Coinbase CB-002 (KeyStore no auth, root required)"
+
+  # ── Web3 / Wallet proof-gated verifications (Dynamic Proof Gate, 2026-06-22) ──
+  # cap_severity + max_severity_without_proof → engine keeps full severity ONLY when
+  # the finding carries execution_proof (dynamically confirmed); else caps.
+  - id: VERIFY-WEB3-SIGNMESSAGE-NO-AUTH
+    description: "signMessage silent signing within session window — HIGH only with runtime silent-sign proof"
+    finding_type: WALLET_SIGNMESSAGE_NO_AUTH
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Establish MWA session (authorize) then send sign_messages in valid-session window
+      2. Confirm a signature is returned with ZERO biometric prompts (logcat correlation)
+      3. execution_proof = signed payload bytes + biometric-count=0 + screen unchanged
+      4. Without runtime proof: cap to Medium (static asymmetry only)
+    references: ["Jupiter V4/JM-03 (dynamically proven 64B ed25519)"]
+
+  - id: VERIFY-WEB3-AUTO-APPROVE
+    description: "Transaction auto-approve bypass — HIGH only with proof the setting silently signs"
+    finding_type: WALLET_TX_AUTO_APPROVE
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Enable TRANSACTIONS_AUTO_APPROVE; from in-app browser trusted domain request SIGN_TX
+      2. Prove no confirmation dialog + no biometric (silent broadcast)
+      3. Without proof (user-enabled non-default setting): cap to Medium
+    references: ["Jupiter V3/JM-06"]
+
+  - id: VERIFY-WEB3-SWAP-TX-REPLACEMENT
+    description: "MITM swap-tx replacement — only valid if client does NOT validate the tx before signing"
+    finding_type: WALLET_SWAP_TX_BLIND_SIGN
+    action: cap_severity
+    max_severity_without_proof: Low
+    instructions: |
+      1. MITM-replace the order's unsigned transaction with an attacker tx
+      2. Prove the wallet signs+submits it (client does not validate)
+      3. NOTE: many clients reject (Jupiter F-FB5 was MITIGATED — swap failed pre-sign)
+      4. Without proof of blind-sign: cap to Low (likely client-validated)
+    references: ["Jupiter F-FB5 (MITIGATED — do not over-claim)"]
+
+  - id: VERIFY-WEB3-KEYSTORE-NO-AUTH
+    description: "KeyStore key without user-auth binding — HIGH only with enc/dec roundtrip proof"
+    finding_type: KEYSTORE_NO_USER_AUTH
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Read KeyInfo: userAuthenticationRequired=false
+      2. Prove enc→dec roundtrip via in-process API without authentication (Certus hook)
+      3. Local/root prerequisite — note in trigger role
+    references: ["Jupiter V2/JM-02 (KeyInfo+roundtrip proven)"]
+
+  - id: VERIFY-WEB3-EXPORTED-MWA-COMPONENT
+    description: "Exported wallet-adapter/connect Activity — require reachability proof"
+    finding_type: EXPORTED_WALLET_COMPONENT
+    action: require_verification
+    instructions: |
+      1. Confirm exported=true + no caller validation in manifest
+      2. Prove reachable: am start -n <pkg>/<activity> reaches connect/sign UI
+      3. If not reachable: informative
+    references: ["Jupiter V7/JM-11"]
+
+  - id: VERIFY-WEB3-WEBVIEW-BRIDGE-INJECTION
+    description: "In-app browser injects wallet bridge into any page (no origin allowlist)"
+    finding_type: WEBVIEW_WALLET_BRIDGE_GLOBAL
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Static: onPageStarted injects provider JS unconditionally (no host allowlist)
+      2. Dynamic proof: attacker page (via browse deeplink) reaches window.<bridge> and can request CONNECT/SIGN
+      3. Without runtime reachability proof: cap to Medium
+    references: ["Jupiter JUP-CHAIN-1/JM-05 (static-certain, dynamic friction)"]
+
+  - id: VERIFY-WEB3-FLAG-SECURE-MISSING
+    description: "No FLAG_SECURE on secret screens — HIGH only with screencap-not-black proof"
+    finding_type: SECRET_SCREEN_NO_FLAG_SECURE
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Static: 0 FLAG_SECURE across codebase (incl. mnemonic/key reveal composables)
+      2. Dynamic: navigate to secret screen + screencap returns non-black image (redact words)
+      3. Non-root (malicious screen-recorder/MediaProjection) attack surface
+    references: ["Jupiter F-IL2/JM-08"]
+
+  - id: VERIFY-WEB3-JWT-PLAINTEXT
+    description: "Session JWT stored plaintext — HIGH only with on-device file-read proof"
+    finding_type: SESSION_TOKEN_PLAINTEXT
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Locate session DataStore file (e.g. auth-session.preferences_pb)
+      2. Prove plaintext JWT present (strings/grep eyJ...; decode header)
+      3. Inconsistency check: is passphrase encrypted while tokens are not?
+      4. Local/root or backup prerequisite — note trigger role
+    references: ["Jupiter DS-01/JM-04 (plaintext ES256 JWT read)"]
+
+  - id: VERIFY-WEB3-HARDCODED-SERVICE-TOKEN
+    description: "Hardcoded service Bearer/RPC/OAuth credential — CRITICAL with live validity proof"
+    finding_type: HARDCODED_SERVICE_CREDENTIAL
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Extract credential from APK (jadx/grep)
+      2. Prove validity passively (e.g. MITM observes 200 with the token) — do NOT abuse 3rd-party backends
+      3. Publishable keys (pk_live/appClientId/Firebase) → suppress or Low
+    references: ["Jupiter V1/F-FB1/JM-01 (MITM 200 confirmed)"]
+
+  - id: VERIFY-WEB3-NO-ANTI-INSTRUMENTATION
+    description: "No anti-Frida/anti-root — HIGH only with successful instrumentation proof"
+    finding_type: NO_ANTI_INSTRUMENTATION
+    action: cap_severity
+    max_severity_without_proof: Medium
+    instructions: |
+      1. Attempt Certus (anti-detection Frida fork) attach to the target
+      2. execution_proof = successful attach + hook (pid/timestamp)
+      3. Amplifier for KeyStore/key extraction findings
+    references: ["Jupiter V5/JM-12 (certus attach proven)"]
+
+  - id: VERIFY-WEB3-MWA-BATCH-SIGN
+    description: "MWA sign_transactions batch signs many tx with one approval — require per-batch proof"
+    finding_type: WALLET_BATCH_SIGN_NO_REVIEW
+    action: require_verification
+    instructions: |
+      1. Send sign_transactions with N payloads
+      2. Prove a single approval/biometric signs all N (no per-tx review)
+      3. Note device activity-lifecycle constraints (MWA UI host)
+    references: ["Jupiter JUP-TX-03 (static-confirmed, dynamic constrained)"]
+
+  - id: VERIFY-WEB3-DEEPLINK-PARAM-INJECT
+    description: "Wallet deeplink param injection (swap mint/browse URL) — require trigger proof"
+    finding_type: WALLET_DEEPLINK_INJECTION
+    action: require_verification
+    instructions: |
+      1. swap deeplink: prove buy/sell mint pre-filled with attacker token (no allowlist)
+      2. browse deeplink: prove arbitrary URL loads in in-app WebView (no host check)
+      3. L0/L1 (user clicks link) — phishing/funds
+    references: ["Jupiter V8/JUP-01/JUP-02/JM-07 (am start proven)"]
+
+# ============================================================
+# SECTION 3: SDK-REQUIRED EXPORTS (known legitimate exports)
+# ============================================================
+sdk_exports_whitelist:
+  wechat:
+    justification: "WeChat SDK payment/auth callback requirement"
+    patterns:
+      - "wxapi\\.WXPayEntryActivity"
+      - "wxapi\\.WXEntryActivity"
+
+  alipay:
+    justification: "Alipay SDK payment callback requirement"
+    patterns:
+      - "alipay\\.sdk"
+      - "AlipayResultActivity"
+
+  google:
+    justification: "Google Play Services SDK requirement"
+    patterns:
+      - "com\\.google\\.android\\.gms"
+
+  facebook:
+    justification: "Facebook SDK OAuth/sharing requirement"
+    patterns:
+      - "com\\.facebook\\.CustomTabActivity"
+      - "com\\.facebook\\.FacebookActivity"
+
+  stripe:
+    justification: "Stripe payment SDK requirement"
+    patterns:
+      - "com\\.stripe\\.android"
+
+  braintree:
+    justification: "Braintree/PayPal payment SDK requirement"
+    references:
+      - "Coinbase CB-006 (BrowserSwitch)"
+    patterns:
+      - "com\\.braintreepayments"
+
+# ============================================================
+# SECTION 4: CVSS SANITY CHECKS
+# ============================================================
+cvss_overrides:
+  - condition: "attack_vector == LOCAL && requires_root"
+    max_cvss: 3.3
+    justification: "Root + local = extremely limited threat model"
+
+  - condition: "finding_type == MISSING_CERTIFICATE_PINNING && no_sensitive_data_proof"
+    max_cvss: 3.9
+    justification: "Defense-in-depth without proven impact"
+
+  - condition: "finding_type == WEAK_RSA_KEY && key_length >= 1024"
+    max_cvss: 7.5
+    justification: "RSA-1024 factoring is expensive but feasible for state actors"
+
+  - condition: "finding_type == ALLOW_BACKUP_ENABLED"
+    max_cvss: 2.0
+    justification: "Sandbox-limited, no real-world impact on non-rooted devices"

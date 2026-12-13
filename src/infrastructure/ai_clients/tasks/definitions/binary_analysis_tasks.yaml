@@ -1,0 +1,151 @@
+# 二进制分析任务定义
+
+- id: binary_basic_analysis
+  name: 基础二进制分析
+  description: 执行基础的二进制文件分析，包括文件格式、入口点、调用约定等
+  type: binary_analysis
+  parameters:
+    - name: binary_path
+      description: 二进制文件路径
+      type: string
+      required: true
+    - name: architecture
+      description: 架构（如x86、x64、ARM等）
+      type: string
+      required: false
+    - name: analysis_depth
+      description: 分析深度
+      type: string
+      required: false
+      default: standard
+      choices:
+        - basic
+        - standard
+        - deep
+  outputs:
+    - name: file_format
+      description: 文件格式
+      type: string
+    - name: entry_points
+      description: 入口点
+      type: array
+    - name: sections
+      description: 文件区段
+      type: array
+    - name: imports
+      description: 导入的函数
+      type: array
+    - name: exports
+      description: 导出的函数
+      type: array
+    - name: strings
+      description: 提取的字符串
+      type: array
+  priority: medium
+  timeout: 600
+  template_id: binary_analysis
+  model: claude-3-opus-20240229
+  fallback_models:
+    - claude-3-sonnet-20240229
+    - qwen2-72b-instruct
+  max_retries: 2
+  tags:
+    - binary
+    - analysis
+    - static
+
+- id: vulnerability_scan
+  name: 漏洞扫描
+  description: 在二进制文件中扫描常见漏洞模式
+  type: vulnerability_scan
+  parameters:
+    - name: binary_path
+      description: 二进制文件路径
+      type: string
+      required: true
+    - name: scan_type
+      description: 扫描类型
+      type: string
+      required: false
+      default: standard
+      choices:
+        - quick
+        - standard
+        - comprehensive
+    - name: include_cwe
+      description: 是否包含CWE编号
+      type: boolean
+      required: false
+      default: true
+  outputs:
+    - name: vulnerabilities
+      description: 发现的漏洞
+      type: array
+    - name: risk_level
+      description: 整体风险级别
+      type: string
+    - name: scan_coverage
+      description: 扫描覆盖率
+      type: number
+  priority: high
+  timeout: 1200
+  template_id: vulnerability_assessment
+  model: claude-3-opus-20240229
+  max_retries: 2
+  tags:
+    - vulnerability
+    - security
+    - scan
+
+- id: function_analysis
+  name: 函数分析
+  description: 深入分析特定函数的结构和行为
+  type: function_analysis
+  parameters:
+    - name: binary_path
+      description: 二进制文件路径
+      type: string
+      required: true
+    - name: function_name
+      description: 函数名称
+      type: string
+      required: false
+    - name: function_address
+      description: 函数地址
+      type: string
+      required: false
+    - name: analysis_options
+      description: 分析选项
+      type: object
+      required: false
+      default:
+        include_graph: true
+        decompile: true
+        identify_patterns: true
+  outputs:
+    - name: function_signature
+      description: 函数签名
+      type: string
+    - name: parameters
+      description: 函数参数
+      type: array
+    - name: control_flow
+      description: 控制流图
+      type: object
+    - name: decompiled_code
+      description: 反编译代码
+      type: string
+    - name: identified_patterns
+      description: 识别出的代码模式
+      type: array
+  priority: medium
+  timeout: 900
+  dependencies:
+    - binary_basic_analysis
+  template_id: binary_analysis
+  model: claude-3-opus-20240229
+  max_retries: 2
+  tags:
+    - function
+    - analysis
+    - decompilation

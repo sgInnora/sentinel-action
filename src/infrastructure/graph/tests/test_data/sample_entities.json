@@ -1,0 +1,137 @@
+[
+  {
+    "entity_type": "vulnerability",
+    "name": "CVE-2025-1001",
+    "description": "Stack overflow vulnerability in libFooBar 3.2.1",
+    "attributes": {
+      "severity": {
+        "name": "severity",
+        "value": "high",
+        "data_type": "string",
+        "description": "Vulnerability severity level"
+      },
+      "cvss_score": {
+        "name": "cvss_score",
+        "value": "8.2",
+        "data_type": "number",
+        "description": "CVSS v3.1 score"
+      },
+      "affected_components": {
+        "name": "affected_components",
+        "value": ["libFooBar.so", "libFooBar.dll"],
+        "data_type": "object",
+        "description": "Affected components list"
+      },
+      "discovery_date": {
+        "name": "discovery_date",
+        "value": "2025-01-15",
+        "data_type": "string",
+        "description": "Date the vulnerability was discovered"
+      },
+      "status": {
+        "name": "status",
+        "value": "confirmed",
+        "data_type": "string",
+        "description": "Current status of the vulnerability"
+      }
+    }
+  },
+  {
+    "entity_type": "code_function",
+    "name": "process_input",
+    "description": "Processes user input and validates it",
+    "attributes": {
+      "signature": {
+        "name": "signature",
+        "value": "int process_input(char *input, size_t len)",
+        "data_type": "string"
+      },
+      "source_file": {
+        "name": "source_file",
+        "value": "src/input.c",
+        "data_type": "string"
+      },
+      "line_start": {
+        "name": "line_start",
+        "value": 152,
+        "data_type": "number"
+      },
+      "line_end": {
+        "name": "line_end",
+        "value": 189,
+        "data_type": "number"
+      },
+      "complexity": {
+        "name": "complexity",
+        "value": "high",
+        "data_type": "string"
+      }
+    }
+  },
+  {
+    "entity_type": "app_component",
+    "name": "UserAuthActivity",
+    "description": "Main authentication activity for the app",
+    "attributes": {
+      "type": {
+        "name": "type",
+        "value": "activity",
+        "data_type": "string"
+      },
+      "package": {
+        "name": "package",
+        "value": "com.example.app.auth",
+        "data_type": "string"
+      },
+      "permissions": {
+        "name": "permissions",
+        "value": ["android.permission.INTERNET", "android.permission.READ_EXTERNAL_STORAGE"],
+        "data_type": "object"
+      }
+    }
+  },
+  {
+    "entity_type": "smart_contract",
+    "name": "TokenExchange",
+    "description": "Smart contract for token exchange operations",
+    "attributes": {
+      "address": {
+        "name": "address",
+        "value": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+        "data_type": "string"
+      },
+      "network": {
+        "name": "network",
+        "value": "ethereum",
+        "data_type": "string"
+      },
+      "compiler_version": {
+        "name": "compiler_version",
+        "value": "0.8.17",
+        "data_type": "string"
+      }
+    }
+  },
+  {
+    "entity_type": "mitigation",
+    "name": "Input Validation Fix",
+    "description": "Apply proper input validation and boundary checks",
+    "attributes": {
+      "severity": {
+        "name": "severity",
+        "value": "high",
+        "data_type": "string"
+      },
+      "effort": {
+        "name": "effort",
+        "value": "medium",
+        "data_type": "string"
+      },
+      "effectiveness": {
+        "name": "effectiveness",
+        "value": "high",
+        "data_type": "string"
+      }
+    }
+  }
+]

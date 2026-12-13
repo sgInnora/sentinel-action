@@ -1,0 +1,92 @@
+id: web3_security_cross_model_validation
+name: Web3 智能合约跨模型验证
+description: 融合和验证两个AI模型的分析结果，提高分析质量和可靠性
+version: 1.0.0
+category: security
+tags:
+  - web3
+  - smart_contract
+  - security
+  - validation
+  - consensus
+models:
+  - gpt-4.1-turbo
+  - claude-3-7-sonnet
+required_params:
+  - contract_name
+  - primary_analysis
+  - secondary_analysis
+
+template: |
+  # 智能合约安全分析跨模型验证
+
+  ## 任务说明
+
+  你的任务是分析两个不同AI模型对同一智能合约的安全分析结果，并生成一个综合性的共识分析。这种双模型验证可以提高发现的可靠性并降低误报率。
+
+  ## 合约基本信息
+
+  - **合约名称**: {{ contract_name }}
+  - **已发现问题数量**: {{ findings_count|default('未知') }}
+
+  ## 模型分析结果
+
+  ### 主模型分析结果 (GPT-4.1)
+
+  ```json
+  {{ primary_analysis }}
+  ```
+
+  ### 次要模型分析结果 (Claude 3.7)
+
+  ```json
+  {{ secondary_analysis }}
+  ```
+
+  ## 验证要求
+
+  请执行以下验证步骤:
+
+  1. **一致性检查**: 比较两个模型的分析结果，找出一致的发现
+  2. **差异分析**: 识别仅由一个模型报告的发现
+  3. **冲突解决**: 在模型结果冲突的情况下，分析哪个更可能正确
+  4. **综合分析**: 生成最终的共识分析，整合两个模型的结果
+
+  ## 验证方法
+
+  1. 用关键词和主题对齐比较结果
+  2. 考虑每个发现的严重性和复杂性
+  3. 当有冲突时，使用你自己的专业知识评估
+  4. 为所有共识发现提供详细理由
+
+  ## 输出格式
+
+  使用JSON格式输出结果，确保包含以下字段：
+
+  ```json
+  {
+    "consensus_findings": ["两个模型都认同的发现1", "两个模型都认同的发现2", ...],
+    "unique_to_primary": ["仅GPT-4.1发现的问题1", "仅GPT-4.1发现的问题2", ...],
+    "unique_to_secondary": ["仅Claude 3.7发现的问题1", "仅Claude 3.7发现的问题2", ...],
+    "conflicting_findings": [
+      {
+        "issue": "有分歧的问题描述",
+        "primary_view": "GPT-4.1的观点",
+        "secondary_view": "Claude 3.7的观点",
+        "consensus": "最终判断"
+      },
+      ...
+    ],
+    "merged_analysis": {
+      "critical_issues": ["共识严重问题1", "共识严重问题2", ...],
+      "novel_attack_vectors": ["共识攻击向量1", "共识攻击向量2", ...],
+      "complex_interactions": ["共识复杂交互问题1", "共识复杂交互问题2", ...],
+      "edge_cases": ["共识边缘情况1", "共识边缘情况2", ...],
+      "logic_flaws": ["共识逻辑缺陷1", "共识逻辑缺陷2", ...],
+      "formal_verification_insights": ["共识形式化验证见解1", "共识形式化验证见解2", ...],
+      "economic_security_analysis": ["共识经济安全分析1", "共识经济安全分析2", ...]
+    }
+  }
+  ```
+
+  请确保你的分析公正、准确并基于安全最佳实践。重点关注降低误报并融合两个模型的优势。

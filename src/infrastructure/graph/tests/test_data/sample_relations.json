@@ -1,0 +1,140 @@
+[
+  {
+    "relation_type": "affects",
+    "source_id": "entity-vulnerability-001",
+    "target_id": "entity-app_component-001",
+    "directed": true,
+    "weight": 1.0,
+    "description": "Vulnerability affects the component",
+    "confidence": 0.95,
+    "attributes": {
+      "impact": {
+        "name": "impact",
+        "value": "severe",
+        "data_type": "string",
+        "description": "Impact level of the vulnerability on the component"
+      },
+      "verification_status": {
+        "name": "verification_status",
+        "value": "confirmed",
+        "data_type": "string",
+        "description": "Whether the relation has been verified"
+      }
+    }
+  },
+  {
+    "relation_type": "exploits",
+    "source_id": "entity-malware-001",
+    "target_id": "entity-vulnerability-001",
+    "directed": true,
+    "weight": 0.8,
+    "description": "The malware exploits this vulnerability",
+    "confidence": 0.85,
+    "attributes": {
+      "first_seen": {
+        "name": "first_seen",
+        "value": "2025-02-10",
+        "data_type": "string"
+      },
+      "requires_user_interaction": {
+        "name": "requires_user_interaction",
+        "value": false,
+        "data_type": "boolean"
+      }
+    }
+  },
+  {
+    "relation_type": "mitigates",
+    "source_id": "entity-mitigation-001",
+    "target_id": "entity-vulnerability-001",
+    "directed": true,
+    "weight": 1.0,
+    "description": "This mitigation addresses the vulnerability",
+    "confidence": 0.98,
+    "attributes": {
+      "effectiveness": {
+        "name": "effectiveness",
+        "value": "high",
+        "data_type": "string"
+      },
+      "implementation_complexity": {
+        "name": "implementation_complexity",
+        "value": "medium",
+        "data_type": "string"
+      }
+    }
+  },
+  {
+    "relation_type": "calls",
+    "source_id": "entity-code_function-001",
+    "target_id": "entity-code_function-002",
+    "directed": true,
+    "weight": 1.0,
+    "description": "Function call relationship",
+    "confidence": 1.0,
+    "attributes": {
+      "call_frequency": {
+        "name": "call_frequency",
+        "value": "high",
+        "data_type": "string"
+      },
+      "parameters_passed": {
+        "name": "parameters_passed",
+        "value": ["input", "length"],
+        "data_type": "object"
+      }
+    }
+  },
+  {
+    "relation_type": "depends_on",
+    "source_id": "entity-smart_contract-001",
+    "target_id": "entity-smart_contract-002",
+    "directed": true,
+    "weight": 0.9,
+    "description": "Contract dependency relationship",
+    "confidence": 0.95,
+    "attributes": {
+      "dependency_type": {
+        "name": "dependency_type",
+        "value": "inheritance",
+        "data_type": "string"
+      },
+      "critical_path": {
+        "name": "critical_path",
+        "value": true,
+        "data_type": "boolean"
+      }
+    }
+  },
+  {
+    "relation_type": "part_of",
+    "source_id": "entity-code_function-001",
+    "target_id": "entity-code_module-001",
+    "directed": true,
+    "weight": 1.0,
+    "description": "Function is part of module",
+    "confidence": 1.0,
+    "attributes": {}
+  },
+  {
+    "relation_type": "uses_permission",
+    "source_id": "entity-app_component-001",
+    "target_id": "entity-permission-001",
+    "directed": true,
+    "weight": 1.0,
+    "description": "Component uses this permission",
+    "confidence": 1.0,
+    "attributes": {
+      "usage_context": {
+        "name": "usage_context",
+        "value": "network communication",
+        "data_type": "string"
+      },
+      "justification": {
+        "name": "justification",
+        "value": "Required for API communication",
+        "data_type": "string"
+      }
+    }
+  }
+]

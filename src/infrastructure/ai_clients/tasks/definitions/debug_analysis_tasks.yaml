@@ -1,0 +1,148 @@
+# 调试分析任务定义
+
+- id: debug_crash_analysis
+  name: 崩溃分析
+  description: 分析程序崩溃的原因和位置
+  type: debug_analysis
+  parameters:
+    - name: crash_dump
+      description: 崩溃转储文件路径
+      type: string
+      required: true
+    - name: binary_path
+      description: 二进制文件路径
+      type: string
+      required: false
+    - name: system_info
+      description: 系统信息
+      type: object
+      required: false
+    - name: include_memory_dump
+      description: 是否包含内存转储
+      type: boolean
+      required: false
+      default: true
+  outputs:
+    - name: crash_location
+      description: 崩溃位置
+      type: object
+    - name: crash_reason
+      description: 崩溃原因
+      type: string
+    - name: stack_trace
+      description: 调用栈
+      type: array
+    - name: registers
+      description: 寄存器状态
+      type: object
+    - name: memory_analysis
+      description: 内存分析结果
+      type: object
+  priority: high
+  timeout: 600
+  template_id: debug_analysis
+  model: claude-3-opus-20240229
+  max_retries: 2
+  tags:
+    - debug
+    - crash
+    - analysis
+
+- id: memory_leak_analysis
+  name: 内存泄漏分析
+  description: 分析程序中的内存泄漏问题
+  type: memory_analysis
+  parameters:
+    - name: memory_dump
+      description: 内存转储文件路径
+      type: string
+      required: true
+    - name: binary_path
+      description: 二进制文件路径
+      type: string
+      required: false
+    - name: allocation_tracking
+      description: 内存分配跟踪文件
+      type: string
+      required: false
+    - name: analysis_duration
+      description: 分析持续时间（秒）
+      type: number
+      required: false
+      default: 900
+  outputs:
+    - name: leak_locations
+      description: 泄漏位置
+      type: array
+    - name: leak_patterns
+      description: 泄漏模式
+      type: array
+    - name: affected_objects
+      description: 受影响的对象
+      type: array
+    - name: allocation_timeline
+      description: 分配时间线
+      type: array
+    - name: recommendations
+      description: 修复建议
+      type: array
+  priority: medium
+  timeout: 1200
+  template_id: memory_leak_analysis
+  model: claude-3-opus-20240229
+  max_retries: 2
+  tags:
+    - memory
+    - leak
+    - debug
+    - analysis
+
+- id: debugging_analysis
+  name: 调试器会话分析
+  description: 分析调试器会话记录并提供洞察
+  type: debug_analysis
+  parameters:
+    - name: debug_log
+      description: 调试日志文件路径
+      type: string
+      required: true
+    - name: binary_path
+      description: 二进制文件路径
+      type: string
+      required: false
+    - name: breakpoints
+      description: 断点列表
+      type: array
+      required: false
+    - name: include_variables
+      description: 是否包含变量值分析
+      type: boolean
+      required: false
+      default: true
+  outputs:
+    - name: execution_path
+      description: 执行路径
+      type: array
+    - name: variable_changes
+      description: 变量变化
+      type: object
+    - name: critical_points
+      description: 关键点
+      type: array
+    - name: behavioral_insights
+      description: 行为洞察
+      type: array
+    - name: optimization_opportunities
+      description: 优化机会
+      type: array
+  priority: medium
+  timeout: 900
+  dependencies:
+    - binary_basic_analysis
+  template_id: debug_analysis
+  model: claude-3-opus-20240229
+  max_retries: 1
+  tags:
+    - debug
+    - session
+    - analysis

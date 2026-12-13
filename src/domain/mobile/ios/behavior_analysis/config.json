@@ -1,0 +1,160 @@
+{
+  "sequence_analyzer": {
+    "model_settings": {
+      "lstm": {
+        "max_length": 100,
+        "embedding_dim": 128,
+        "lstm_units": 64,
+        "dropout_rate": 0.2,
+        "num_classes": 2
+      },
+      "transformer": {
+        "max_length": 100,
+        "embedding_dim": 128,
+        "num_heads": 8,
+        "ff_dim": 512,
+        "num_transformer_blocks": 1,
+        "dropout_rate": 0.1,
+        "num_classes": 2
+      }
+    },
+    "tokenizer_settings": {
+      "max_vocab_size": 10000,
+      "include_params": true
+    },
+    "training_settings": {
+      "epochs": 20,
+      "batch_size": 32,
+      "validation_split": 0.2,
+      "early_stopping": true,
+      "patience": 5
+    },
+    "detection_settings": {
+      "anomaly_threshold": 0.7,
+      "sequence_min_length": 10,
+      "report_top_k_events": 10
+    },
+    "paths": {
+      "default_model_dir": "models",
+      "default_lstm_model": "models/lstm_model.h5",
+      "default_transformer_model": "models/transformer_model.h5",
+      "default_tokenizer": "models/tokenizer.pkl",
+      "behavior_data_dir": "data/behavior_logs"
+    }
+  },
+  "event_extraction": {
+    "network_events": {
+      "enabled": true,
+      "include_urls": true,
+      "include_domains": true,
+      "include_data": false,
+      "max_url_length": 30
+    },
+    "privacy_events": {
+      "enabled": true,
+      "include_permissions": true,
+      "include_api_calls": true,
+      "include_data_access": true,
+      "sensitive_permissions": [
+        "location",
+        "camera",
+        "microphone",
+        "contacts",
+        "photos",
+        "health",
+        "reminders",
+        "calendar"
+      ]
+    },
+    "crypto_events": {
+      "enabled": true,
+      "include_algorithms": true,
+      "include_key_operations": true,
+      "include_cert_operations": true,
+      "weak_crypto_algorithms": [
+        "DES",
+        "RC4",
+        "MD5",
+        "SHA1"
+      ]
+    },
+    "filesystem_events": {
+      "enabled": true,
+      "include_file_paths": true,
+      "include_db_operations": true,
+      "sensitive_paths": [
+        "Documents",
+        "Library/Caches",
+        "tmp"
+      ]
+    },
+    "dynamic_code_events": {
+      "enabled": true,
+      "include_library_loading": true,
+      "include_js_execution": true,
+      "include_method_swizzling": true,
+      "include_jailbreak_detection": true
+    }
+  },
+  "risk_assessment": {
+    "high_risk_patterns": [
+      {
+        "name": "隐私数据跨境传输",
+        "description": "读取敏感数据后立即向外部服务器发送",
+        "sequence": ["API_读取敏感数据", "HTTP_POST"],
+        "score": 0.9
+      },
+      {
+        "name": "后台位置跟踪",
+        "description": "应用进入后台后仍持续跟踪位置并上传",
+        "sequence": ["APP_进入后台", "API_CLLocationManager.startUpdatingLocation", "HTTP_POST"],
+        "score": 0.8
+      },
+      {
+        "name": "可疑加密操作",
+        "description": "使用弱加密算法处理敏感数据",
+        "sequence": ["API_读取敏感数据", "CRYPTO_弱算法"],
+        "score": 0.85
+      },
+      {
+        "name": "越狱检测绕过",
+        "description": "应用尝试绕过系统安全限制",
+        "sequence": ["JAILBREAK_DETECTION", "METHOD_SWIZZLING"],
+        "score": 0.7
+      }
+    ],
+    "classification_categories": [
+      {
+        "id": 0,
+        "name": "正常",
+        "description": "应用行为符合预期，无明显风险"
+      },
+      {
+        "id": 1,
+        "name": "异常",
+        "description": "应用行为存在异常，可能存在风险"
+      }
+    ]
+  },
+  "integration": {
+    "unified_analyzer": {
+      "module_name": "BehaviorSequenceAnalyzer",
+      "priority": 3,
+      "enabled": true,
+      "parallel": true,
+      "timeout": 600
+    },
+    "report_generation": {
+      "include_full_sequence": false,
+      "include_key_events": true,
+      "max_events_in_report": 20,
+      "include_confidence": true,
+      "include_recommendations": true
+    },
+    "ui_settings": {
+      "enable_visualization": true,
+      "enable_sequence_inspector": true,
+      "enable_risk_highlights": true
+    }
+  }
+}

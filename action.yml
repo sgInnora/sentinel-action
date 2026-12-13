@@ -1,0 +1,50 @@
+name: 'Sentinel Security Scan'
+description: 'AI-driven security analysis for mobile/binary files (APK/ELF/PE/Mach-O)'
+author: 'Innora'
+
+branding:
+  icon: 'shield'
+  color: 'red'
+
+inputs:
+  target:
+    description: 'File or directory to scan (APK/ELF/PE/Mach-O)'
+    required: false
+    default: '.'
+  mode:
+    description: 'Scan mode: fast | full | masvs'
+    required: false
+    default: 'fast'
+  sarif:
+    description: 'Upload SARIF to GitHub code scanning (true/false)'
+    required: false
+    default: 'true'
+  fail-on-severity:
+    description: 'Fail workflow if findings >= this severity (critical/high/medium/low/none)'
+    required: false
+    default: 'none'
+  ai-verification:
+    description: 'Enable 3LLM cross-validation (requires API key)'
+    required: false
+    default: 'false'
+
+outputs:
+  findings-count:
+    description: 'Number of findings'
+    value: ${{ steps.scan.outputs.findings-count }}
+  critical-count:
+    description: 'Number of critical findings'
+    value: ${{ steps.scan.outputs.critical-count }}
+  sarif-file:
+    description: 'Path to generated SARIF file'
+    value: ${{ steps.scan.outputs.sarif-file }}
+
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
+  env:
+    SENTINEL_MODE: ${{ inputs.mode }}
+    SENTINEL_TARGET: ${{ inputs.target }}
+    SENTINEL_SARIF: ${{ inputs.sarif }}
+    SENTINEL_FAIL_ON: ${{ inputs.fail-on-severity }}
+    SENTINEL_AI_VERIFY: ${{ inputs.ai-verification }}

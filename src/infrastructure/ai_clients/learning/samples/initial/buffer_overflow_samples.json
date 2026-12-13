@@ -1,0 +1,124 @@
+[
+  {
+    "id": "bf01",
+    "category": "buffer_overflow",
+    "created_at": "2025-04-10T10:00:00.000Z",
+    "metadata": {
+      "architecture": "x86_64",
+      "severity": "high"
+    },
+    "gdb_output": "(gdb) run\nStarting program: /home/user/vulnerable_program arg1 arg2\n\nProgram received signal SIGSEGV, Segmentation fault.\n0x00000000004011ab in copy_data (src=0x7fffffffe770 \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", dest=0x7fffffffe720 \"\") at vulnerable.c:15\n15\t    dest[i] = src[i];\n\n(gdb) bt\n#0  0x00000000004011ab in copy_data (src=0x7fffffffe770 \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", dest=0x7fffffffe720 \"\") at vulnerable.c:15\n#1  0x00000000004012a3 in main (argc=3, argv=0x7fffffffe8a8) at vulnerable.c:28\n\n(gdb) print i\n$1 = 68\n\n(gdb) print dest\n$2 = (char *) 0x7fffffffe720 \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n\n(gdb) print &dest[64]\n$3 = 0x7fffffffe760 \"AAAA\"\n\n(gdb) info frame\nStack level 0, frame at 0x7fffffffe6c0:\n rip = 0x4011ab in copy_data (vulnerable.c:15); saved rip = 0x4012a3\n called by frame at 0x7fffffffe6e0\n source language c.\n Arglist at 0x7fffffffe6b0, args: src=0x7fffffffe770 \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", dest=0x7fffffffe720 \"\"\n Locals at 0x7fffffffe6b0, Previous frame's sp is 0x7fffffffe6c0\n Saved registers:\n  rbp at 0x7fffffffe6b0, rip at 0x7fffffffe6b8\n\n(gdb) disassemble copy_data\nDump of assembler code for function copy_data:\n   0x0000000000401160 <+0>:\tpush   %rbp\n   0x0000000000401161 <+1>:\tmov    %rsp,%rbp\n   0x0000000000401164 <+4>:\tmov    %rdi,-0x18(%rbp)\n   0x0000000000401168 <+8>:\tmov    %rsi,-0x20(%rbp)\n   0x000000000040116c <+12>:\tmovl   $0x0,-0x4(%rbp)\n   0x0000000000401173 <+19>:\tjmp    0x4011ac <copy_data+76>\n   0x0000000000401175 <+21>:\tmov    -0x4(%rbp),%eax\n   0x0000000000401178 <+24>:\tmovslq %eax,%rdx\n   0x000000000040117b <+27>:\tmov    -0x18(%rbp),%rax\n   0x000000000040117f <+31>:\tadd    %rdx,%rax\n   0x0000000000401182 <+34>:\tmovzbl (%rax),%eax\n   0x0000000000401185 <+37>:\tmov    %al,-0x5(%rbp)\n   0x0000000000401188 <+40>:\tmov    -0x4(%rbp),%eax\n   0x000000000040118b <+43>:\tmovslq %eax,%rdx\n   0x000000000040118e <+46>:\tmov    -0x20(%rbp),%rax\n   0x0000000000401192 <+50>:\tadd    %rax,%rdx\n   0x0000000000401195 <+53>:\tmovzbl -0x5(%rbp),%eax\n   0x0000000000401199 <+57>:\tmov    %al,(%rdx)\n   0x000000000040119b <+59>:\tcmpb   $0x0,-0x5(%rbp)\n   0x000000000040119f <+63>:\tje     0x4011b6 <copy_data+86>\n   0x00000000004011a1 <+65>:\taddl   $0x1,-0x4(%rbp)\n   0x00000000004011a5 <+69>:\tcmpb   $0x0,-0x5(%rbp)\n   0x00000000004011a9 <+73>:\tjne    0x4011b6 <copy_data+86>\n=> 0x00000000004011ab <+75>:\tjmp    0x401175 <copy_data+21>\n   0x00000000004011ad <+77>:\tnop\n   0x00000000004011ae <+78>:\tnop\n   0x00000000004011af <+79>:\tnop\n   0x00000000004011b0 <+80>:\tnop\n   0x00000000004011b1 <+81>:\tnop\n   0x00000000004011b2 <+82>:\tnop\n   0x00000000004011b3 <+83>:\tnop\n   0x00000000004011b4 <+84>:\tnop\n   0x00000000004011b5 <+85>:\tnop\n   0x00000000004011b6 <+86>:\tpop    %rbp\n   0x00000000004011b7 <+87>:\tretq   \nEnd of assembler dump.",
+    "analysis": {
+      "issue_type": "buffer_overflow",
+      "severity": "high",
+      "location": {
+        "function": "copy_data",
+        "file": "vulnerable.c",
+        "line": 15
+      },
+      "description": "经典的缓冲区溢出漏洞。程序在复制数据时超出了目标缓冲区的边界，导致溢出写入了相邻内存区域。",
+      "root_cause": "函数 copy_data 未对输入缓冲区的长度进行检查，同时没有遵循字符串复制的安全做法。函数正在循环复制超过目标缓冲区（dest）大小的数据。",
+      "stack_trace": [
+        {"function": "copy_data", "file": "vulnerable.c", "line": 15},
+        {"function": "main", "file": "vulnerable.c", "line": 28}
+      ],
+      "memory_corruption": {
+        "overflow_size": "至少超出4字节",
+        "corrupted_area": "栈上的数据，包括可能的返回地址"
+      },
+      "potential_impact": [
+        "程序崩溃",
+        "信息泄露",
+        "执行任意代码（如果攻击者能控制溢出内容）"
+      ],
+      "remediation": [
+        "使用 strncpy 替代不安全的字符串复制",
+        "添加目标缓冲区大小检查",
+        "实现边界检查: if (i >= MAX_BUFFER_SIZE) break;"
+      ],
+      "code_snippet": "void copy_data(char *src, char *dest) {\n    int i = 0;\n    do {\n        dest[i] = src[i];  // 漏洞点：没有检查边界\n        i++;\n    } while(dest[i-1] != '\\0');\n}"
+    }
+  },
+  {
+    "id": "bf02",
+    "category": "buffer_overflow",
+    "created_at": "2025-04-10T10:30:00.000Z",
+    "metadata": {
+      "architecture": "x86_64",
+      "severity": "medium"
+    },
+    "gdb_output": "(gdb) run\nStarting program: /home/user/test_program test_input.txt\n\nProgram received signal SIGSEGV, Segmentation fault.\n0x0000000000400f56 in process_line (line=0x7fffffffe550 \"This is a very long input line that will cause a buffer overflow when processed\") at test_program.c:42\n42\t    buffer[i] = line[i];\n\n(gdb) bt\n#0  0x0000000000400f56 in process_line (line=0x7fffffffe550 \"This is a very long input line that will cause a buffer overflow when processed\") at test_program.c:42\n#1  0x0000000000401088 in process_file (filename=0x7fffffffe8be \"test_input.txt\") at test_program.c:67\n#2  0x0000000000401142 in main (argc=2, argv=0x7fffffffe8a8) at test_program.c:89\n\n(gdb) print i\n$1 = 32\n\n(gdb) print buffer\n$2 = \"This is a very long input line \"\n\n(gdb) print sizeof(buffer)\nCannot compute sizeof on a dereferenced pointer.\n\n(gdb) frame 0\n#0  0x0000000000400f56 in process_line (line=0x7fffffffe550 \"This is a very long input line that will cause a buffer overflow when processed\") at test_program.c:42\n42\t    buffer[i] = line[i];\n\n(gdb) list\n37\t\n38\tvoid process_line(char *line) {\n39\t    char buffer[32];  // 固定大小的缓冲区\n40\t    int i = 0;\n41\t    while (line[i] != '\\0') {\n42\t        buffer[i] = line[i];\n43\t        i++;\n44\t    }\n45\t    buffer[i] = '\\0';\n46\t    process_buffer(buffer);\n47\t}\n",
+    "analysis": {
+      "issue_type": "buffer_overflow",
+      "severity": "medium",
+      "location": {
+        "function": "process_line",
+        "file": "test_program.c",
+        "line": 42
+      },
+      "description": "栈缓冲区溢出。函数尝试将大小不确定的输入复制到固定大小的栈缓冲区，没有进行大小检查。",
+      "root_cause": "函数 process_line 在第 42 行使用 while 循环复制字符串，但没有检查目标缓冲区 buffer[32] 的大小限制，导致输入字符串超出缓冲区边界时发生溢出。",
+      "stack_trace": [
+        {"function": "process_line", "file": "test_program.c", "line": 42},
+        {"function": "process_file", "file": "test_program.c", "line": 67},
+        {"function": "main", "file": "test_program.c", "line": 89}
+      ],
+      "memory_corruption": {
+        "overflow_size": "输入长度超过 32 字节的部分",
+        "corrupted_area": "栈上的局部变量和返回地址"
+      },
+      "potential_impact": [
+        "程序崩溃",
+        "可能的栈内存破坏",
+        "可能的执行流劫持"
+      ],
+      "remediation": [
+        "添加边界检查: if (i >= sizeof(buffer)-1) break;",
+        "使用安全的字符串函数: strncpy(buffer, line, sizeof(buffer)-1);",
+        "确保缓冲区始终以 null 终止: buffer[sizeof(buffer)-1] = '\\0';"
+      ],
+      "code_snippet": "void process_line(char *line) {\n    char buffer[32];  // 固定大小的缓冲区\n    int i = 0;\n    while (line[i] != '\\0') {\n        buffer[i] = line[i];  // 漏洞点：没有检查边界\n        i++;\n    }\n    buffer[i] = '\\0';\n    process_buffer(buffer);\n}"
+    }
+  },
+  {
+    "id": "bf03",
+    "category": "buffer_overflow",
+    "created_at": "2025-04-10T11:00:00.000Z",
+    "metadata": {
+      "architecture": "x86_64",
+      "severity": "critical"
+    },
+    "gdb_output": "(gdb) run $(python -c 'print(\"A\"*200)')\nStarting program: /home/user/format_string_vuln $(python -c 'print(\"A\"*200)')\n\nProgram received signal SIGSEGV, Segmentation fault.\n0x4141414141414141 in ?? ()\n\n(gdb) bt\nCannot access memory at address 0x4141414141414149\n\n(gdb) info registers\nrax            0x0                 0\nrbx            0x0                 0\nrcx            0x0                 0\nrdx            0x0                 0\nrsi            0x7fffffffe3b0      140737488347056\nrdi            0x7ffff7fb7b70      140737353752432\nrbp            0x4141414141414141  0x4141414141414141\nrsp            0x7fffffffe2d8      0x7fffffffe2d8\nrip            0x4141414141414141  0x4141414141414141\nrflags         0x10206             [ PF IF RF ]\ncs             0x33                51\nss             0x2b                43\nds             0x0                 0\nes             0x0                 0\nfs             0x0                 0\ngs             0x0                 0\n\n(gdb) x/32xw $rsp\n0x7fffffffe2d8: 0x41414141      0x41414141      0x41414141      0x41414141\n0x7fffffffe2e8: 0x41414141      0x41414141      0x41414141      0x41414141\n0x7fffffffe2f8: 0x41414141      0x41414141      0x41414141      0x41414141\n0x7fffffffe308: 0x41414141      0x41414141      0x41414141      0x41414141\n0x7fffffffe318: 0x41414141      0x41414141      0x41414141      0x41414141\n0x7fffffffe328: 0x41414141      0x41414141      0x41414141      0x41414141\n0x7fffffffe338: 0x41414141      0x41414141      0x41414141      0x41414141\n0x7fffffffe348: 0x41414141      0x41414141      0x41414141      0x41414141\n\n(gdb) disassemble main\nDump of assembler code for function main:\n   0x0000000000401160 <+0>:\tpush   %rbp\n   0x0000000000401161 <+1>:\tmov    %rsp,%rbp\n   0x0000000000401164 <+4>:\tsub    $0x90,%rsp\n   0x000000000040116b <+11>:\tmov    %edi,-0x84(%rbp)\n   0x0000000000401171 <+17>:\tmov    %rsi,-0x90(%rbp)\n   0x0000000000401178 <+24>:\tmov    -0x90(%rbp),%rax\n   0x000000000040117f <+31>:\tmov    0x8(%rax),%rdx\n   0x0000000000401183 <+35>:\tlea    -0x80(%rbp),%rax\n   0x0000000000401187 <+39>:\tmov    %rdx,%rsi\n   0x000000000040118a <+42>:\tmov    %rax,%rdi\n   0x000000000040118d <+45>:\tcallq  0x401050 <strcpy@plt>\n   0x0000000000401192 <+50>:\tlea    -0x80(%rbp),%rax\n   0x0000000000401196 <+54>:\tmov    %rax,%rdi\n   0x0000000000401199 <+57>:\tcallq  0x401030 <puts@plt>\n   0x000000000040119e <+62>:\tmov    $0x0,%eax\n   0x00000000004011a3 <+67>:\tleaveq \n   0x00000000004011a4 <+68>:\tretq   \nEnd of assembler dump.",
+    "analysis": {
+      "issue_type": "buffer_overflow",
+      "severity": "critical",
+      "location": {
+        "function": "main",
+        "line": "調用 strcpy 的位置 (+45)"
+      },
+      "description": "严重的栈缓冲区溢出，已导致程序控制流被劫持。程序尝试将命令行参数复制到固定大小的缓冲区，但缓冲区大小(128字节)远小于输入大小(200字节)。攻击者可以通过精心构造的输入完全控制指令指针(RIP)。",
+      "root_cause": "在 main 函数中使用不安全的 strcpy 函数将用户控制的命令行参数复制到栈缓冲区，没有进行任何长度检查。缓冲区大小为 128 字节(0x80)，但输入大小为 200 字节。",
+      "stack_trace": [
+        {"function": "?? (控制流已被劫持)", "address": "0x4141414141414141"}
+      ],
+      "memory_corruption": {
+        "overflow_size": "至少 72 字节",
+        "corrupted_area": "栈帧，包括返回地址和保存的基址指针",
+        "controlled_registers": ["RBP", "RIP"]
+      },
+      "potential_impact": [
+        "执行任意代码",
+        "完全控制程序执行流",
+        "可能的系统级别攻击（如果程序有特殊权限）"
+      ],
+      "exploitability": "高度可利用 - RIP 已被用户输入直接覆盖",
+      "remediation": [
+        "使用 strncpy 替代 strcpy: strncpy(buffer, argv[1], sizeof(buffer)-1);",
+        "添加明确的终止符: buffer[sizeof(buffer)-1] = '\\0';",
+        "验证用户输入长度: if (strlen(argv[1]) >= sizeof(buffer)) { /* 错误处理 */ }",
+        "考虑使用 strlcpy 或其他更安全的字符串操作函数"
+      ],
+      "code_snippet": "int main(int argc, char *argv[]) {\n    char buffer[128];  // 0x80 大小的缓冲区\n    \n    strcpy(buffer, argv[1]);  // 漏洞点：直接复制命令行参数，没有长度检查\n    puts(buffer);\n    \n    return 0;\n}"
+    }
+  }
+]

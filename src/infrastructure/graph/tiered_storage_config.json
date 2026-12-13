@@ -1,0 +1,164 @@
+{
+  "tiered_storage": {
+    "enabled": true,
+    "tiers": [
+      {
+        "name": "hot",
+        "type": "memory",
+        "max_size_mb": 2048,
+        "eviction_policy": "lru",
+        "priority": 1,
+        "ttl_seconds": 3600,
+        "compression": false
+      },
+      {
+        "name": "warm",
+        "type": "local_disk",
+        "path": "./data/vector_storage/warm",
+        "max_size_gb": 20,
+        "eviction_policy": "lfu",
+        "priority": 2,
+        "ttl_seconds": 86400,
+        "compression": true,
+        "compression_level": 3
+      },
+      {
+        "name": "cold",
+        "type": "object_storage",
+        "endpoint": "${S3_ENDPOINT:-http://localhost:9000}",
+        "bucket": "${S3_BUCKET:-vector-storage}",
+        "region": "${S3_REGION:-us-east-1}",
+        "access_key": "${S3_ACCESS_KEY:-minioadmin}",
+        "secret_key": "${S3_SECRET_KEY:-minioadmin}",
+        "priority": 3,
+        "compression": true,
+        "compression_level": 7
+      }
+    ],
+    "promotion_policy": {
+      "access_count_threshold": 5,
+      "time_window_seconds": 3600,
+      "promotion_cooldown_seconds": 300
+    },
+    "demotion_policy": {
+      "idle_time_threshold_seconds": 7200,
+      "access_frequency_threshold": 0.01,
+      "demotion_cooldown_seconds": 3600
+    }
+  },
+  "vector_db": {
+    "chroma": {
+      "persist_directory": "./data/vector_storage",
+      "collection_name": "entities",
+      "embedding_function": "openai",
+      "distance_function": "cosine",
+      "cache_size_mb": 1024,
+      "enable_optimizations": true,
+      "index_settings": {
+        "hnsw:M": 16,
+        "hnsw:ef_construction": 120,
+        "hnsw:ef_search": 100,
+        "hnsw:space": "cosine"
+      },
+      "batch_settings": {
+        "max_batch_size": 512,
+        "batch_timeout_ms": 1000
+      },
+      "shard_settings": {
+        "enable_sharding": true,
+        "num_shards": 4,
+        "shard_strategy": "hash"
+      }
+    },
+    "neo4j": {
+      "connection_pool_size": 50,
+      "connection_acquisition_timeout": 60,
+      "read_replicas": [
+        "bolt://192.168.80.2:7687",
+        "bolt://192.168.80.2:7687",
+        "bolt://192.168.80.2:7687"
+      ],
+      // 注意: 认证信息通过环境变量 NEO4J_USER/NEO4J_PASSWORD 设置
+      "query_cache": {
+        "enabled": true,
+        "max_size": 1000,
+        "ttl_seconds": 300
+      },
+      "index_settings": {
+        "auto_create_constraints": true,
+        "auto_create_indexes": true,
+        "index_properties": [
+          "id",
+          "name",
+          "type",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "bulk_import": {
+        "batch_size": 10000,
+        "parallel_workers": 4,
+        "reporting_interval": 5000
+      }
+    }
+  },
+  "caching": {
+    "memory_cache": {
+      "enabled": true,
+      "max_size_mb": 1024,
+      "ttl_seconds": 1800,
+      "eviction_policy": "lru"
+    },
+    "redis_cache": {
+      "enabled": true,
+      "host": "${REDIS_HOST:-localhost}",
+      "port": "${REDIS_PORT:-6379}",
+      "db": 0,
+      "password": "${REDIS_PASSWORD:-}",
+      "key_prefix": "vector:",
+      "ttl_seconds": 3600,
+      "max_memory_policy": "allkeys-lru",
+      "max_memory_mb": 2048
+    },
+    "semantic_cache": {
+      "enabled": true,
+      "similarity_threshold": 0.92,
+      "max_size": 5000,
+      "ttl_seconds": 7200,
+      "background_cleanup_interval": 300
+    }
+  },
+  "compression": {
+    "enabled": true,
+    "algorithm": "zstd",
+    "level": 3,
+    "min_size_bytes": 1024,
+    "types": ["embeddings", "metadata"]
+  },
+  "monitoring": {
+    "metrics_export_interval": 60,
+    "alert_thresholds": {
+      "memory_usage_percent": 85,
+      "disk_usage_percent": 90,
+      "error_rate_percent": 5,
+      "latency_p95_ms": 500
+    },
+    "health_check_interval": 30
+  },
+  "scaling": {
+    "auto_scaling": {
+      "enabled": true,
+      "min_replicas": 1,
+      "max_replicas": 5,
+      "cpu_threshold_percent": 70,
+      "memory_threshold_percent": 80,
+      "scale_up_cooldown_seconds": 300,
+      "scale_down_cooldown_seconds": 600
+    },
+    "shard_allocation": {
+      "strategy": "balanced",
+      "rebalance_threshold": 0.2,
+      "rebalance_interval_seconds": 3600
+    }
+  }
+}

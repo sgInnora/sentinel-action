@@ -1,0 +1,83 @@
+{
+  "timestamp": 1795923693.355842,
+  "datetime": "2026-11-29T11:41:33.355842",
+  "providers": {
+    "openai": {
+      "gpt-4": {
+        "provider": "openai",
+        "model": "gpt-4",
+        "eval_count": 1337,
+        "avg_accuracy": 0.8750186985789026,
+        "avg_latency": 0.6172774869109969,
+        "min_latency": 0.5,
+        "max_latency": 1.2,
+        "median_latency": 0.5,
+        "p95_latency": 1.2,
+        "avg_tokens_per_request": 0.0,
+        "total_tokens": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_cost": 0.0,
+        "avg_cost_per_request": 0.0,
+        "avg_cost_per_1k_tokens": 0.0,
+        "task_performance": {
+          "code_analysis": {
+            "count": 224,
+            "avg_accuracy": 0.8499999999999964,
+            "avg_latency": 1.1999999999999957,
+            "avg_cost": 0.0
+          },
+          "test": {
+            "count": 1113,
+            "avg_accuracy": 0.8800539083557788,
+            "avg_latency": 0.5,
+            "avg_cost": 0.0
+          }
+        },
+        "first_seen": 1773302334.877407,
+        "last_seen": 1795923693.1929972,
+        "uptime_days": 261.82127680081186
+      }
+    }
+  },
+  "task_types": [
+    "code_analysis",
+    "test"
+  ],
+  "model_count": 1,
+  "total_evaluations": 1001,
+  "task_summary": {
+    "code_analysis": {
+      "eval_count": 162,
+      "avg_accuracy": 0.85,
+      "avg_latency": 1.2,
+      "total_cost": 0.0,
+      "best_models": [
+        {
+          "provider": "openai",
+          "model": "gpt-4",
+          "evals": 162,
+          "avg_accuracy": 0.8499999999999974,
+          "avg_latency": 1.1999999999999975,
+          "avg_cost": 0.0
+        }
+      ]
+    },
+    "test": {
+      "eval_count": 839,
+      "avg_accuracy": 0.8798569725864125,
+      "avg_latency": 0.5,
+      "total_cost": 0.0,
+      "best_models": [
+        {
+          "provider": "openai",
+          "model": "gpt-4",
+          "evals": 839,
+          "avg_accuracy": 0.8798569725863997,
+          "avg_latency": 0.5,
+          "avg_cost": 0.0
+        }
+      ]
+    }
+  }
+}

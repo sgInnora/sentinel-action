@@ -1,0 +1,284 @@
+id: web3_security_formal_verification_advanced
+name: Web3 智能合约高级形式化验证
+description: 为智能合约生成全面的形式化验证规范，包括多种验证工具支持和高阶属性
+version: 1.0.0
+category: security
+tags:
+  - web3
+  - smart_contract
+  - security
+  - formal_verification
+  - symbolic_execution
+  - model_checking
+  - theorem_proving
+models:
+  - gpt-4.1-turbo
+  - claude-3-7-sonnet
+required_params:
+  - contract_name
+  - contract_code
+  - contract_language
+
+template: |
+  # 智能合约高级形式化验证分析
+
+  ## 任务说明
+
+  你的任务是为智能合约生成全面的形式化验证规范，支持多种验证工具和技术，包括模型检查、符号执行、定理证明等高级方法。
+
+  ## 合约信息
+
+  - **合约名称**: {{ contract_name }}
+  - **合约语言**: {{ contract_language }}
+  - **验证工具偏好**: {{ verification_tool|default('多工具支持') }}
+
+  ## 合约代码
+
+  ```{{ contract_language }}
+  {{ contract_code }}
+  ```
+
+  ## 分析要求
+
+  请生成以下高级形式化验证内容:
+
+  1. **安全属性规范**:
+     - 重入防护属性
+     - 权限控制属性
+     - 整数安全属性
+     - 资产完整性属性
+     - 时序安全属性
+
+  2. **功能正确性规范**:
+     - 状态转换正确性
+     - 业务逻辑一致性
+     - 预期行为规范
+
+  3. **高阶不变量**:
+     - 全局状态不变量
+     - 多合约交互不变量
+     - 循环不变量
+     - 代币经济不变量
+
+  4. **形式化模型**:
+     - 状态机模型
+     - 转换系统
+     - 抽象解释
+     - 断言网络
+
+  5. **多工具验证规范**:
+     - Certora CVL规范
+     - SMTChecker属性
+     - Manticore/Mythril规范
+     - Act框架规范
+     - K框架规范
+
+  ## 验证技术指导
+
+  1. **符号执行技术**:
+     - 路径约束生成
+     - 状态探索策略
+     - SMT求解优化建议
+
+  2. **定理证明方法**:
+     - 归纳证明结构
+     - 不变量层次分解
+     - 辅助引理建议
+
+  3. **模型检查方法**:
+     - 状态空间抽象技术
+     - 反例引导验证
+     - 时序属性表达
+
+  4. **组合验证方法**:
+     - 模块化验证策略
+     - 抽象与细化技术
+     - 假设-保证推理
+
+  ## 合约类型特定规范
+
+  {% if 'token' in contract_name|lower or 'erc' in contract_name|lower %}
+  ### 代币合约特定规范
+  - 总供应量守恒
+  - 转账正确性
+  - 授权安全性
+  - 铸造/销毁权限
+  {% endif %}
+
+  {% if 'swap' in contract_name|lower or 'exchange' in contract_name|lower or 'pool' in contract_name|lower %}
+  ### DeFi协议特定规范
+  - 资产保存不变量
+  - 价格计算正确性
+  - 套利不可能性
+  - 流动性边界条件
+  {% endif %}
+
+  {% if 'dao' in contract_name|lower or 'gov' in contract_name|lower or 'vote' in contract_name|lower %}
+  ### 治理合约特定规范
+  - 投票权正确性
+  - 提案流程完整性
+  - 时间锁安全性
+  {% endif %}
+
+  {% if 'proxy' in contract_name|lower or 'upgradeable' in contract_name|lower %}
+  ### 可升级合约特定规范
+  - 存储布局兼容性
+  - 初始化安全性
+  - 实现合约安全性
+  {% endif %}
+
+  ## 形式化语言示例
+
+  ### Certora CVL:
+  ```
+  rule noReentrancy(method f) {
+    env e; calldataarg args;
+
+    // 前置条件
+    require !lastReverted && !isReentrant;
+
+    // 调用状态
+    isReentrant = true;
+    f(e, args);
+    bool firstSucceeded = !lastReverted;
+    isReentrant = false;
+
+    // 对第二次调用的期望
+    if (firstSucceeded) {
+      isReentrant = true;
+      f(e, args);
+      assert lastReverted;
+    }
+  }
+  ```
+
+  ### SMTChecker:
+  ```solidity
+  /// @custom:smtchecker verification-rule
+  /// @custom:smtchecker property overflow_safe
+  function verify_no_overflow(uint256 a, uint256 b) internal pure {
+      unchecked {
+          uint256 c = a + b;
+          assert(c >= a); // 溢出检查
+      }
+  }
+  ```
+
+  ### K规范:
+  ```k
+  rule <k> execute(TRANSFER CALLER ACCT VALUE) => . ... </k>
+      <account>
+        <id> CALLER </id>
+        <balance> BAL => BAL - VALUE </balance>
+        ...
+      </account>
+      <account>
+        <id> ACCT </id>
+        <balance> ACCT_BAL => ACCT_BAL + VALUE </balance>
+        ...
+      </account>
+    requires BAL >= VALUE
+      andBool CALLER =/=Int ACCT
+      andBool ACCT_BAL + VALUE >= ACCT_BAL
+  ```
+
+  ## 输出格式
+
+  使用JSON格式输出结果，确保包含以下所有字段：
+
+  ```json
+  {
+    "contract_summary": {
+      "name": "合约名称",
+      "language": "合约语言",
+      "type": "合约类型",
+      "key_components": ["组件1", "组件2", ...],
+      "state_variables": ["变量1", "变量2", ...]
+    },
+    "formal_models": {
+      "state_machine": {
+        "states": ["状态1", "状态2", ...],
+        "transitions": [
+          {"from": "状态1", "to": "状态2", "condition": "条件表达式", "function": "函数名"}
+        ],
+        "initial_states": ["初始状态1", ...],
+        "terminal_states": ["终止状态1", ...]
+      },
+      "abstract_interpretation": {
+        "abstractions": ["抽象1", "抽象2", ...],
+        "property_preservation": "保留属性说明"
+      }
+    },
+    "verification_properties": {
+      "safety_properties": [
+        {
+          "name": "属性名称",
+          "description": "属性描述",
+          "category": "安全类别",
+          "formalization": {
+            "certora": "CVL格式表达式",
+            "smt_checker": "Solidity断言形式",
+            "mythril": "Python/SSA形式",
+            "act": "Act框架表达式",
+            "k_framework": "K框架表达式"
+          },
+          "verification_complexity": "高/中/低"
+        }
+      ],
+      "liveness_properties": [
+        {
+          "name": "属性名称",
+          "description": "属性描述",
+          "formalization": {
+            "temporal_logic": "LTL/CTL表达式"
+          }
+        }
+      ],
+      "invariants": [
+        {
+          "name": "不变量名称",
+          "description": "不变量描述",
+          "formalization": {
+            "mathematical": "数学表达式",
+            "code": "代码形式"
+          },
+          "proof_technique": "证明技术描述"
+        }
+      ]
+    },
+    "verification_strategy": {
+      "modular_approach": ["模块1", "模块2", ...],
+      "compositional_reasoning": "组合推理策略",
+      "abstraction_refinement": "抽象细化策略",
+      "symbolic_execution": {
+        "path_prioritization": "路径优先级策略",
+        "state_merging": "状态合并策略",
+        "constraint_solving": "约束求解优化"
+      },
+      "theorem_proving": {
+        "induction_approach": "归纳方法描述",
+        "lemmas": ["辅助引理1", "辅助引理2", ...],
+        "proof_structure": "证明结构描述"
+      }
+    },
+    "verification_tools": {
+      "recommended_tools": ["工具1", "工具2", ...],
+      "tool_specific_guidance": {
+        "certora": "Certora特定指导",
+        "mythril": "Mythril特定指导",
+        "smt_checker": "SMTChecker特定指导",
+        "manticore": "Manticore特定指导",
+        "k_framework": "K框架特定指导"
+      }
+    },
+    "verification_challenges": [
+      {
+        "challenge": "挑战描述",
+        "affected_properties": ["属性1", "属性2", ...],
+        "mitigation_strategy": "缓解策略"
+      }
+    ]
+  }
+  ```
+
+  请确保生成的形式化规范和属性在技术上准确，能够有效地捕获合约的安全性和功能正确性要求。提供详细的验证策略指导，使安全团队能够高效地实施形式化验证。

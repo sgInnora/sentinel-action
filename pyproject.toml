@@ -1,0 +1,298 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "innora-sentinel"
+version = "0.9.0rc1"
+authors = [
+    {name = "Innora Security Team", email = "admin@innora.dev"},
+]
+description = "AI-driven security analysis platform for binary and mobile applications"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Reverse Engineering",
+]
+dependencies = [
+    # --- Group 1: Core Framework ---
+    "fastapi>=0.100.0",
+    "uvicorn>=0.21.1",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "httpx>=0.24.0",
+    # 3.14.1 carries PYSEC-2026-4397..4400; the ratchet caught them the day they landed.
+    "aiohttp>=3.14.5",
+    "python-dotenv>=1.2.2",  # CVE-2026-28684 (H5)
+    "dynaconf>=3.2.0",
+    "yara-python>=4.5.0",  # absorption #41: YARA 规则引擎 (static_analyzer/yara_engine.py 激活)
+    "lief>=1.0.0",  # absorption #32: LIEF 二进制解析 (macho/lief_adapter.py + deobfuscation/detector.py 激活)
+    "python-multipart>=0.0.31",  # CVE-2026-40347/42561/53538/53539/53540 (H5)
+    "tenacity>=8.2.2",
+    # Database
+    "psycopg2-binary>=2.9.6",
+    "psycopg[binary]>=3.1",  # SQLAlchemy 2.x PostgreSQL dialect (v3 driver)
+    "sqlalchemy>=2.0.0",
+    "asyncpg>=0.27.0",
+    "alembic>=1.11.0",
+    # Caching
+    "redis>=5.0.1",
+    # Auth and crypto
+    "PyJWT>=2.13.0",
+    "python-jose[cryptography]>=3.3.0",  # api/security.py uses jose; PyJWT is used elsewhere
+    "passlib>=1.7.4",
+    "bcrypt>=4.0.1",
+    "pycryptodome>=3.18.0",
+    "cryptography>=48.0.1",  # GHSA-537c-gmf6-5ccf (H5)
+    # Utilities
+    "rich>=13.3.5",
+    "typer>=0.9.0",
+    "tqdm>=4.65.0",
+    "structlog>=24.1.0",
+    "pyyaml>=6.0",
+    "psutil>=5.9.0",
+    "jsonschema>=4.17.3",
+    "cvss>=3.0",  # CVSS v4.0 官方评分 (MacroVector 查表+插值, gap #18)
+    "requests>=2.33.0",
+    "jinja2>=3.1.2",
+    "aiofiles>=23.1.0",
+    "beautifulsoup4>=4.12.0",
+    "email-validator>=2.0.0",
+    "matplotlib>=3.7.0",
+    "neo4j>=5.0.0",
+    "pycparser~=3.0",  # angr 9.2.221 needs CLexer.input(text, filename) — verified working at 3.0 (3.12 breaks callable API)
+    "androguard>=4.1.0",  # APK AXML manifest 解码 → 真实 package/version 提取 (analysis_pipeline #5 M-fix); 代码 try/except graceful fallback
+    # LangGraph 工具引擎 = 核心运行时依赖 (950 unique LangGraph tools as of 2026-09-10; graph.py 模块级硬导入
+    # langchain_core/langgraph 无 guard)。此前误置于 [ai] optional → CI `.[dev]` 缺失致
+    # agentic_workflow 5 处 collection error。全链路轻量 (无 torch)。requirements-docker.txt 亦声明二者。
+    "langgraph>=1.0.10",
+    "langchain-core>=0.3.0",
+    # prometheus_client: src/api/metrics_endpoints.py + sla_endpoints.py 模块级硬导入
+    # (非 guard)。此前仅 observability extra 间接提供 → CI .[dev] 缺失致 2 处 collection
+    # error。轻量, 提升为核心 dep (metrics/SLA 端点是产品 API 表面)。
+    "prometheus-client>=0.19",
+    "starlette>=0.37",
+]
+
+[project.optional-dependencies]
+observability = [
+    "prometheus-client>=0.19",
+    # Loose ranges on purpose: fastmcp 2.14 pins mcp>=1.24,<2 which in turn needs a
+    # modern otel stack, so the previous `~=0.45` instrumentation pin made the MCP
+    # extra unresolvable alongside observability.
+    "opentelemetry-sdk>=1.24,<2",
+    "opentelemetry-api>=1.24,<2",
+    "opentelemetry-instrumentation-fastapi>=0.45,<0.70",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.24,<2",
+    "structlog>=24.1,<26",
+    "prometheus-fastapi-instrumentator>=7.0.0",
+]
+# MCP server entrypoint (src/mcp_server.py). Without this extra `import src.mcp_server`
+# raises ModuleNotFoundError: No module named 'fastmcp' and all MCP tools are dead.
+mcp = [
+    "fastmcp>=2.14,<3",
+    "mcp>=1.24,<2",
+]
+# --- Group 2: Analysis ---
+analysis = [
+    "pyelftools>=0.29",
+    "pefile>=2023.2.7",
+    # Imported at module level by the static/dynamic binary analysis modules; without these the
+    # modules fail at import time on a clean install (see scripts/ci/import_declaration_check.py).
+    "capstone>=5.0.0",
+    "r2pipe>=1.8.0",
+    "unicorn>=2.0.1",
+    "keystone-engine>=0.9.2",
+    "lief>=0.14.1",
+    "python-magic>=0.4.27",
+    "joblib>=1.3.0",
+    # stnel/certus (stealth-hardened Frida fork v17+) is a PRIVATE package — NOT on public PyPI.
+    # Must be installed separately via editable install (do NOT add here, it breaks uv lock):
+    #   pip install -e /path/to/innora-tools/frida/subprojects/stnel-python
+    # `import frida` auto-redirects to stnel via compatibility shim. See docs/CERTUS_SETUP.md.
+    "numpy>=1.24.3",
+    "scikit-learn>=1.2.2",
+    # graph-inference ML 深度推理 (relation_weight_learning/enhanced_uncertainty_handling/
+    # knowledge_transfer_patterns_enhancement). src 消费者已 try/except guard → 未装时功能
+    # 优雅降级 (可选)。torch 较大, 仅需 graph-inference ML 特性时安装本组。
+    "pandas>=2.0",
+    "scipy>=1.11",
+    "networkx>=3.0",
+    "torch>=2.0",
+    "z3-solver>=4.12.0",
+    "claripy>=9.2.0",
+    "angr>=9.2",  # VFG/DDG/BackwardSlice/VSA deep dataflow (G02); arm64 wheel works natively
+    "pwntools>=4.12",  # exploit scaffolding generation (G08 AEG)
+    "ROPgadget>=7.3",  # real ROP gadget discovery via subprocess (G08 AEG)
+    "scapy>=2.5",  # real PCAP parsing + protocol field extraction (G09 protocol RE)
+    "apscheduler>=3.10",  # periodic NVD CVE delta sync scheduler (G20)
+    # G12 firmware/ELF emulation. NOTE: qiling 2.0 does NOT exist on PyPI — 1.4.6
+    # is the real latest release. ARM/MIPS need a working keystone native lib;
+    # on arm64 macOS run `brew install keystone` (QilingEmulator self-links it).
+    "qiling>=1.4.6",
+    "UnityPy>=1.20",  # Unity AssetBundle(UnityFS) 解析 → xLua Lua TextAsset 提取 (gap #20)
+    # pyghidra: 字符串 xref SARIF 流水线 (gap #14). 需另装 Ghidra 本体
+    # (brew install ghidra 或设 GHIDRA_INSTALL_DIR); 缺失则 graceful skip。
+    "pyghidra>=2.0",
+]
+# --- Group 3: AI ---
+ai = [
+    "openai>=1.1.1",
+    "anthropic>=0.3.11",
+    # langgraph 已上移主 dependencies (核心工具引擎, graph.py 硬导入)。此处不再重复声明。
+    "lancedb>=0.5.0",
+    "chromadb>=1.0",  # malware_functions similarity DB (G22 BinarySimilarityDB)
+    "tantivy>=0.21.0",
+    "tiktoken>=0.5.1",
+    "sentence-transformers>=2.2.2",
+    "nltk>=3.8",  # tokenization for ML private-API detector (was undeclared -> C3 collection error)
+    "tree-sitter>=0.21",  # AST parsing (G05 decompile reconstruction, sast_engine)
+    "tree-sitter-c>=0.21",  # C grammar for LLM decompile output -> AST (G05)
+    # SAST multi-lang packs (Phase 24 / Top1 2026-07-26): without these, sast_engine
+    # still runs via deterministic regex_fallback; with them, true AST parse is used.
+    "tree-sitter-python>=0.23.0",
+    "tree-sitter-java>=0.23.0",
+    "tree-sitter-javascript>=0.23.0",
+    "tree-sitter-go>=0.23.0",
+]
+# --- Group 4: Web3 ---
+web3 = [
+    # Web3 audit dependencies (added as needed)
+    "websocket-client>=1.3.0",
+]
+# --- Group 5: Apple Silicon ---
+apple = [
+    "mlx-lm>=0.29.1",
+    "mlx>=0.29.3",
+    "huggingface-hub>=0.36.1",
+]
+# PDF export
+pdf = [
+    "reportlab>=4.0.0",
+    "weasyprint>=68,<69",
+    "pdfkit>=1.0.0",
+]
+# Billing — Stripe only. PayPal SDK migration is roadmap P1 (paypalcheckoutsdk was pulled from PyPI; PayPal flows currently use lazy imports and will fail at runtime until migrated to paypal-server-sdk or REST v2).
+billing = [
+    "stripe>=7.0.0",
+]
+# Development
+dev = [
+    "pytest>=7.3.1",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    "coverage>=7.2.5",
+    "ruff>=0.9.0",  # ruff.toml uses [lint] UP045 (added in ruff 0.9.0); stale CI toolcache
+                    # (ruff 0.6.4) fails to parse it — this floor forces pip to upgrade.
+    "black>=26.3.1",
+    "isort>=5.12.0",
+    "mypy>=1.2.0",
+    "import-linter>=2.0",  # hexagonal boundary enforcement: domain !-> infrastructure (G19)
+    "bandit>=1.7.5",
+    "pip-audit>=2.7",  # dependency CVE gate (H5) — see constraints-security.txt
+    "pre-commit>=3.3.1",
+    "pytest-benchmark>=4.0.0",
+    "pytest-xdist>=3.5.0",
+    "pytest-timeout>=2.2.0",
+    # SAST multi-lang packs for CI/dev product path (Top1): keep AST mode reachable
+    # without requiring full ai extra (chromadb/sentence-transformers/etc.).
+    "tree-sitter>=0.21",
+    "tree-sitter-c>=0.21",
+    "tree-sitter-python>=0.23.0",
+    "tree-sitter-java>=0.23.0",
+    "tree-sitter-javascript>=0.23.0",
+    "tree-sitter-go>=0.23.0",
+]
+
+# All optional dependencies
+all = [
+    "innora-sentinel[analysis,ai,apple,pdf,dev,observability,billing,mcp]",
+]
+
+[project.scripts]
+sentinel-scan = "src.cli.scan:main"
+sentinel = "src.cli.command_processor:main"
+
+[project.urls]
+"Homepage" = "https://github.com/innora-sentinel/innora-sentinel"
+"Bug Tracker" = "https://github.com/innora-sentinel/innora-sentinel/issues"
+"Documentation" = "https://github.com/innora-sentinel/innora-sentinel/docs"
+
+[tool.setuptools]
+# C3-W9 修复: 代码内部 import 全部使用 src.xxx 命名空间 (from src.cli.scan import ...)
+# 原配置 (package-dir src + find where src) 会把 cli/api 等装为顶层包,
+# 导致 wheel 安装后 `import src` 失败 (ModuleNotFoundError)。
+# 修复: 把 src 目录本身作为名为 src 的包分发 (与内部 import 一致)。
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310", "py311", "py312"]
+include = '\.pyi?$'
+
+[tool.isort]
+profile = "black"
+line_length = 100
+multi_line_output = 3
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+markers = [
+    "api: mark a test as an API test",
+    "frontend: mark a test as a frontend test",
+    "unit: mark a test as a unit test",
+    "integration: mark a test as an integration test",
+    "slow: mark a test as slow (>10s)",
+]
+timeout = 60
+timeout_method = "signal"
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+omit = [
+    "src/*/tests/*",
+    "src/*/test_*",
+    "*/migrations/*",
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 60
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if __name__ == .__main__.",
+    "raise NotImplementedError",
+    "pass",
+    "except ImportError",
+    "if TYPE_CHECKING:",
+]
+
+[tool.coverage.html]
+directory = "htmlcov"

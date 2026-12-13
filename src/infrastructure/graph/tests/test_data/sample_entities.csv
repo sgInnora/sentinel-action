@@ -1,0 +1,11 @@
+entity_type,name,description,severity,cve_id,cvss_score
+vulnerability,CVE-2025-1001,Stack overflow in libFooBar 3.2.1,high,CVE-2025-1001,8.2
+vulnerability,CVE-2025-1002,Buffer overflow in WebKit,critical,CVE-2025-1002,9.1
+vulnerability,CVE-2025-1003,SQL injection in database connector,high,CVE-2025-1003,7.6
+vulnerability,CVE-2025-1004,Cross-site scripting vulnerability,medium,CVE-2025-1004,6.5
+vulnerability,CVE-2025-1005,Path traversal vulnerability,high,CVE-2025-1005,7.9
+code_function,parse_request,Parses incoming HTTP requests,,,
+code_function,validate_token,Validates authentication tokens,,,
+code_function,process_payment,Processes payment transactions,,,
+code_function,generate_report,Generates security reports,,,
+code_function,encrypt_data,Encrypts sensitive data,,,

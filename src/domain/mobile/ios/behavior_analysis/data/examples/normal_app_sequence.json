@@ -1,0 +1,30 @@
+{
+  "app_info": {
+    "bundle_id": "com.example.normalapp",
+    "app_name": "NormalApp.app",
+    "binary_path": "NormalApp"
+  },
+  "events": [
+    "APP_LAUNCH",
+    "API_UIApplication.applicationDidFinishLaunching",
+    "FILE_READ_Library/Preferences/com.example.normalapp.plist",
+    "API_NSURLSession.dataTaskWithRequest",
+    "HTTP_GET_api.example.com/config",
+    "API_CLLocationManager.requestWhenInUseAuthorization",
+    "PERMISSION_location",
+    "API_CLLocationManager.startUpdatingLocation",
+    "API_CLLocationManager.didUpdateLocations",
+    "FILE_WRITE_Documents/user_preferences.plist",
+    "CRYPTO_AES-256",
+    "HTTP_POST_api.example.com/analytics",
+    "API_UIApplication.applicationDidEnterBackground",
+    "API_CLLocationManager.stopUpdatingLocation"
+  ],
+  "metadata": {
+    "sequence_length": 14,
+    "analysis_time": "2025-04-12T10:15:30.123456Z",
+    "app_category": "Utilities",
+    "classification": "normal",
+    "confidence": 0.92
+  }
+}

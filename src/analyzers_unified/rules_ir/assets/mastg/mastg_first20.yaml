@@ -1,0 +1,193 @@
+# OWASP MASTG v2 首批 20 可自动化静态测试用例 (absorption #49)
+# Source: https://github.com/OWASP/mastg/tree/master/tests-beta/android (master, 2026-10-27)
+# License: CC BY-SA 4.0 — 测试 ID/描述为事实性元数据; 检测方式为 Sentinel 推导 (结构吸收)
+# 筛选: type 含 static 且不含 manual (0202 为边界项, 显式标注)
+# Ref: /tmp/swarm_out_v4/h4_mastg_extract.md (v4 agent 逐一核验 39 文件)
+
+meta:
+  source: "OWASP/mastg tests-beta/android"
+  vendored: "2026-10-27"
+  absorption_id: "49"
+  license: "CC BY-SA 4.0 (structure absorption)"
+  selection_rule: "type contains static, no manual (except 0202 boundary)"
+  strict_count: 19
+  boundary_count: 1
+
+tests:
+  - id: MASTG-TEST-0231
+    category: STORAGE
+    description: "日志 API (Log/System.out/printStackTrace) 可能泄露敏感数据"
+    detection: code_pattern
+    patterns: ["Log\\.", "System\\.out\\.print", "printStackTrace"]
+    masvs: MASVS-STORAGE-2
+    maturity: complete
+
+  - id: MASTG-TEST-0262
+    category: STORAGE
+    description: "manifest 备份规则未排除敏感文件 (fullBackupContent/dataExtractionRules)"
+    detection: manifest_check
+    patterns: ["fullBackupContent", "dataExtractionRules"]
+    masvs: MASVS-STORAGE-1
+    maturity: complete
+
+  - id: MASTG-TEST-0304
+    category: STORAGE
+    description: "SQLite 存敏感数据且无 SQLCipher"
+    detection: code_pattern
+    patterns: ["SQLiteOpenHelper", "openOrCreateDatabase"]
+    negative_patterns: ["SQLCipher", "net\\.sqlcipher"]
+    masvs: MASVS-STORAGE-1
+    maturity: placeholder
+
+  - id: MASTG-TEST-0305
+    category: STORAGE
+    description: "Jetpack DataStore 存敏感数据且无加密 serializer"
+    detection: code_pattern
+    patterns: ["DataStore", "preferencesDataStore"]
+    negative_patterns: ["EncryptedDataStore", "crypto"]
+    masvs: MASVS-STORAGE-1
+    maturity: placeholder
+
+  - id: MASTG-TEST-0306
+    category: STORAGE
+    description: "Room DB 存敏感数据且未集成加密层"
+    detection: code_pattern
+    patterns: ["@Database", "@Entity", "RoomDatabase"]
+    negative_patterns: ["SQLCipher", "SupportFactory"]
+    masvs: MASVS-STORAGE-1
+    maturity: placeholder
+
+  - id: MASTG-TEST-0208
+    category: CRYPTO
+    description: "密钥长度不足 (如 RSA<2048)"
+    detection: code_pattern
+    patterns: ["KeyPairGenerator\\.initialize", "KeyGenParameterSpec"]
+    check: key_length_min_2048
+    masvs: MASVS-CRYPTO-1
+    maturity: complete
+
+  - id: MASTG-TEST-0307
+    category: CRYPTO
+    description: "同一非对称密钥对多用途 (加密+签名混用, 违反 NIST 800-57)"
+    detection: code_pattern
+    patterns: ["setPurposes"]
+    check: multi_purpose_key
+    masvs: MASVS-CRYPTO-1
+    maturity: complete
+
+  - id: MASTG-TEST-0309
+    category: CRYPTO
+    description: "对称加密复用 IV/nonce (CBC 需新鲜 IV)"
+    detection: code_pattern
+    patterns: ["IvParameterSpec"]
+    check: constant_iv
+    masvs: MASVS-CRYPTO-2
+    maturity: placeholder
+
+  - id: MASTG-TEST-0312
+    category: CRYPTO
+    description: "JCA getInstance 显式指定已弃用 security provider"
+    detection: code_pattern
+    patterns: ["getInstance\\(.+,.+\\)"]
+    check: deprecated_provider
+    masvs: MASVS-CRYPTO-1
+    maturity: complete
+
+  - id: MASTG-TEST-0217
+    category: NETWORK
+    description: "显式允许不安全 TLS 协议 (如 TLSv1)"
+    detection: code_pattern
+    patterns: ["SSLContext\\.getInstance\\(\"TLSv1"]
+    masvs: MASVS-NETWORK-1
+    maturity: complete
+
+  - id: MASTG-TEST-0233
+    category: NETWORK
+    description: "APK 中硬编码 http:// 明文 URL"
+    detection: string_scan
+    patterns: ["http://"]
+    exclude: ["http://schemas\\.android\\.com", "http://www\\.w3\\.org", "http://xml\\.apache\\.org"]
+    masvs: MASVS-NETWORK-1
+    maturity: complete
+    priority: high
+
+  - id: MASTG-TEST-0235
+    category: NETWORK
+    description: "配置允许明文流量 (usesCleartextTraffic=true 或 NSC cleartextTrafficPermitted)"
+    detection: manifest_and_resource
+    patterns: ["usesCleartextTraffic.*true", "cleartextTrafficPermitted.*true"]
+    masvs: MASVS-NETWORK-1
+    maturity: complete
+    priority: high
+
+  - id: MASTG-TEST-0237
+    category: NETWORK
+    description: "跨平台框架 (Flutter/RN) 配置允许明文流量"
+    detection: code_pattern
+    patterns: ["flutter", "react-native"]
+    check: framework_cleartext
+    masvs: MASVS-NETWORK-1
+    maturity: placeholder
+
+  - id: MASTG-TEST-0239
+    category: NETWORK
+    description: "底层 Socket API 自建 HTTP 绕过 NSC"
+    detection: code_pattern
+    patterns: ["java\\.net\\.Socket", "SocketChannel"]
+    masvs: MASVS-NETWORK-1
+    maturity: placeholder
+
+  - id: MASTG-TEST-0242
+    category: NETWORK
+    description: "NSC 未对第一方域名配置证书固定 (pin-set 缺失)"
+    detection: resource_check
+    patterns: ["<pin-set>"]
+    check: pin_set_missing
+    masvs: MASVS-NETWORK-2
+    maturity: complete
+    priority: high
+
+  - id: MASTG-TEST-0243
+    category: NETWORK
+    description: "NSC 证书 pin 已过期 (expiration 属性)"
+    detection: resource_check
+    patterns: ["expiration="]
+    check: pin_expired
+    masvs: MASVS-NETWORK-2
+    maturity: complete
+
+  - id: MASTG-TEST-0285
+    category: NETWORK
+    description: "minSdk<=23 默认信任用户安装 CA"
+    detection: manifest_check
+    patterns: ["minSdkVersion"]
+    check: min_sdk_le_23
+    masvs: MASVS-NETWORK-1
+    maturity: complete
+
+  - id: MASTG-TEST-0286
+    category: NETWORK
+    description: "NSC 显式信任用户 CA (<certificates src=user/>)"
+    detection: resource_check
+    patterns: ["<certificates src=\"user\""]
+    masvs: MASVS-NETWORK-1
+    maturity: complete
+
+  - id: MASTG-TEST-0295
+    category: NETWORK
+    description: "未通过 GMS ProviderInstaller 更新 Security Provider"
+    detection: code_pattern
+    patterns: ["ProviderInstaller"]
+    check: install_if_needed_missing
+    masvs: MASVS-NETWORK-1
+    maturity: complete
+
+  - id: MASTG-TEST-0202
+    category: STORAGE
+    description: "外部存储 API 与 WRITE_EXTERNAL_STORAGE 权限 (边界: static+manual)"
+    detection: code_and_manifest
+    patterns: ["getExternalStoragePublicDirectory", "MediaStore"]
+    manifest_patterns: ["WRITE_EXTERNAL_STORAGE"]
+    masvs: MASVS-STORAGE-1
+    maturity: boundary
+    note: "type 含 manual — 半自动, 需人工复核"

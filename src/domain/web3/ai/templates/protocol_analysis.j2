@@ -1,0 +1,159 @@
+id: web3_security_protocol_analysis
+name: Web3 协议级安全分析
+description: 对DeFi或Web3协议进行系统级安全审查，分析跨合约交互和金融安全性
+version: 1.0.0
+category: security
+tags:
+  - web3
+  - defi
+  - protocol
+  - security
+  - financial_analysis
+  - MEV
+  - composability
+models:
+  - gpt-4.1-turbo
+  - claude-3-7-sonnet
+required_params:
+  - protocol_name
+  - contract_code
+  - protocol_description
+
+template: |
+  # Web3 协议级安全分析
+
+  ## 任务说明
+
+  你的任务是分析一个DeFi/Web3协议的安全性，超越单个合约的分析范围，考虑整个协议的系统级安全性、经济机制和跨合约交互风险。
+
+  ## 协议信息
+
+  - **协议名称**: {{ protocol_name }}
+  - **协议描述**: {{ protocol_description }}
+  - **协议类型**: {{ protocol_type|default('DeFi') }}
+  - **关注领域**: {{ focus_areas|json|default('["经济安全", "MEV风险", "流动性风险", "治理风险"]') }}
+
+  ## 协议合约代码
+
+  ```solidity
+  {{ contract_code }}
+  ```
+
+  ## 分析要求
+
+  请执行以下协议级安全分析:
+
+  1. **系统架构分析**
+     - 识别关键合约和组件
+     - 分析合约间数据和控制流
+     - 评估架构设计的安全性
+
+  2. **经济机制分析**
+     - 分析代币经济模型
+     - 评估激励对齐
+     - 检查通货膨胀/通缩机制
+     - 分析定价机制
+
+  3. **流动性风险分析**
+     - 评估流动性提供机制
+     - 识别流动性危机触发条件
+     - 分析极端市场条件下的行为
+
+  4. **MEV风险分析**
+     - 识别潜在的MEV提取机会
+     - 评估三明治攻击风险
+     - 分析时间优势利用可能性
+     - 检查前置交易风险
+
+  5. **治理安全分析**
+     - 评估治理权限和控制
+     - 分析投票权重分布
+     - 识别治理攻击向量
+
+  6. **组合性风险**
+     - 分析与其他协议集成的风险
+     - 评估闪电贷攻击向量
+     - 检查重入利用可能性
+     - 识别跨协议交互风险
+
+  7. **协议参数风险**
+     - 分析参数设置合理性
+     - 评估参数变更机制安全性
+     - 识别参数极限情况下的风险
+
+  8. **预言机依赖风险**
+     - 评估预言机整合安全性
+     - 分析预言机操纵风险
+     - 检查价格延迟/失效风险
+
+  ## 分析方法
+
+  1. 系统性地分析合约间交互
+  2. 模拟极端市场条件下的协议行为
+  3. 考虑多步攻击向量和动态攻击
+  4. 分析不同利益相关者的激励
+  5. 评估协议参数极限情况的影响
+  6. 考虑协议在生态系统中的位置和互操作性
+
+  ## 输出格式
+
+  使用JSON格式输出结果，确保包含以下字段：
+
+  ```json
+  {
+    "protocol_overview": {
+      "name": "协议名称",
+      "type": "协议类型",
+      "key_components": ["组件1", "组件2", ...],
+      "system_architecture": "架构描述",
+      "token_model": "代币经济模型描述"
+    },
+    "critical_risks": [
+      {
+        "title": "风险标题",
+        "description": "风险详细描述",
+        "risk_type": "风险类型（如'经济'、'治理'等）",
+        "severity": "高/中/低",
+        "impact": "潜在影响",
+        "exploit_complexity": "高/中/低",
+        "mitigation": "缓解建议"
+      },
+      ...
+    ],
+    "economic_analysis": {
+      "incentive_alignment": "激励对齐分析",
+      "economic_attack_vectors": ["攻击向量1", "攻击向量2", ...],
+      "market_risks": ["市场风险1", "市场风险2", ...],
+      "token_security": "代币安全分析"
+    },
+    "mev_analysis": {
+      "mev_opportunities": ["MEV机会1", "MEV机会2", ...],
+      "sandwich_attack_risk": "三明治攻击风险评估",
+      "frontrunning_risk": "前置交易风险评估",
+      "time_advantage_exploits": ["时间优势利用1", "时间优势利用2", ...]
+    },
+    "governance_analysis": {
+      "governance_risks": ["治理风险1", "治理风险2", ...],
+      "centralization_assessment": "中心化程度评估",
+      "voting_mechanism_security": "投票机制安全性评估"
+    },
+    "composability_risks": {
+      "integration_risks": ["集成风险1", "集成风险2", ...],
+      "cross_protocol_attacks": ["跨协议攻击1", "跨协议攻击2", ...],
+      "flash_loan_vectors": ["闪电贷向量1", "闪电贷向量2", ...]
+    },
+    "oracle_dependency_risks": {
+      "oracle_manipulation_vectors": ["操纵向量1", "操纵向量2", ...],
+      "price_delay_risks": "价格延迟风险评估",
+      "fallback_mechanism_assessment": "备用机制评估"
+    },
+    "recommendations": {
+      "high_priority": ["高优先级建议1", "高优先级建议2", ...],
+      "medium_priority": ["中优先级建议1", "中优先级建议2", ...],
+      "low_priority": ["低优先级建议1", "低优先级建议2", ...],
+      "best_practices": ["最佳实践1", "最佳实践2", ...]
+    }
+  }
+  ```
+
+  请确保分析全面深入，既考虑个别合约的安全性，也关注整个协议的系统级安全风险和经济安全性。专注于可能被单个合约审计忽略的协议级风险。

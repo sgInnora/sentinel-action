@@ -1,0 +1,103 @@
+id: crypto_analysis
+name: 加密实现分析模板
+description: 用于分析代码中的加密算法实现和潜在问题
+version: 1.0.0
+category: security
+tags:
+  - security
+  - crypto
+  - encryption
+  - analysis
+author: Innora Team
+created_at: "2025-04-11T14:15:00Z"
+models:
+  - claude-3-opus-20240229
+  - claude-3-sonnet-20240229
+  - gpt-4-turbo
+required_params:
+  - code_sample
+  - context
+optional_params:
+  - language
+  - crypto_type
+  - key_information
+  - threat_model
+
+template: |
+  # 加密实现安全分析
+
+  ## 分析对象
+
+  以下是需要分析的包含加密实现的代码:
+
+  ```
+  {{code_sample}}
+  ```
+
+  ## 上下文信息
+
+  {{context}}
+
+  {% if language %}
+  使用的编程语言: {{language}}
+  {% endif %}
+
+  {% if crypto_type %}
+  ## 加密类型
+
+  {{crypto_type}}
+  {% endif %}
+
+  {% if key_information %}
+  ## 密钥信息
+
+  {{key_information}}
+  {% endif %}
+
+  {% if threat_model %}
+  ## 威胁模型
+
+  {{threat_model}}
+  {% endif %}
+
+  ## 请执行以下加密分析:
+
+  1. 加密实现概述:
+     - 识别使用的加密算法和协议
+     - 确定密钥生成、存储和管理方式
+     - 分析密钥长度和强度
+     - 评估随机数生成器的实现
+     - 确定使用的加密模式和填充方式
+
+  2. 安全缺陷分析:
+     - 固定或硬编码的密钥/IV
+     - 不安全的密钥派生或管理
+     - 弱算法或密码套件选择
+     - 不安全的随机数生成
+     - 不正确的密码学实现
+     - 侧信道攻击风险
+     - 缺少完整性验证
+     - 不安全的密钥交换
+     - 密码协议缺陷
+
+  3. 对每个发现的问题进行详细评估:
+     - 问题的具体位置和代码片段
+     - 安全影响和潜在攻击向量
+     - 严重性评级
+     - 相关CWE/CVE编号(如有)
+     - 真实世界攻击场景
+     - 验证问题的方法或POC思路
+
+  4. 修复和加强建议:
+     - 特定问题的修复方案
+     - 修复后的安全代码示例
+     - 加密最佳实践建议
+     - 建议使用的库或工具
+     - 针对特定语言的安全API建议
+
+  5. 符合性和标准评估:
+     - 评估与行业标准的符合性(如NIST, FIPS, ISO等)
+     - 检查是否满足相关法规要求
+     - 提供符合标准的具体建议
+
+  请提供全面详细的分析，注重实际可行的修复建议和最佳实践。对于每个问题，提供明确的安全影响评估和实施建议。

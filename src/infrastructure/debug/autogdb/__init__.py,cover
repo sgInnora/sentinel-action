@@ -1,0 +1,27 @@
+> """
+> AutoGDB 模块
+
+> 提供AI驱动的GDB调试和分析功能，集成于Rever-apk项目中。
+> """
+
+> from .exceptions import (
+>     AutoGDBBaseException,
+>     EnvironmentException,
+>     ConnectionException,
+>     ProcessException,
+>     DataProcessingException,
+>     AndroidException,
+>     AIAnalysisException,
+>     TimeoutException
+> )
+
+> __all__ = [
+>     'AutoGDBBaseException',
+>     'EnvironmentException',
+>     'ConnectionException',
+>     'ProcessException',
+>     'DataProcessingException',
+>     'AndroidException',
+>     'AIAnalysisException',
+>     'TimeoutException'
+> ]

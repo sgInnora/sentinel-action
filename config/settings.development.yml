@@ -1,0 +1,11 @@
+development:
+  app:
+    debug: true
+
+  api:
+    workers: 1
+    cors_origins: ["http://localhost:3000", "http://localhost:5173", "http://localhost:8080"]
+
+  database:
+    pool_size: 5
+    max_overflow: 5

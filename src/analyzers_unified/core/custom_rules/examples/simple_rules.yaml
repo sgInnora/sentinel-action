@@ -1,0 +1,88 @@
+---
+# 简化的恶意软件检测规则
+# 用于测试自定义规则引擎
+
+rules:
+  - id: "malware_001"
+    name: "远程访问木马检测"
+    description: "检测常见的远程访问木马(RAT)特征字符串"
+    type: "detection"
+    severity: "high"
+    author: "Innora-Sentinel Team"
+    version: "1.0"
+    match_logic: "any"
+    tags: ["rat", "remote-access", "backdoor"]
+    patterns:
+      - id: "rat_string_1"
+        type: "string"
+        value: "RATM-VER"
+        weight: 8.0
+        description: "RAT版本标识符"
+        options:
+          case_sensitive: false
+
+      - id: "rat_regex_1"
+        type: "regex"
+        value: "\\b(keylog|screenshot|remote|control)\\b"
+        weight: 7.0
+        description: "RAT功能关键字"
+        options:
+          flags: ["IGNORECASE"]
+
+    metadata:
+      mitre_technique: "T1071"
+
+  - id: "malware_002"
+    name: "银行木马检测"
+    description: "检测针对银行系统的木马程序"
+    type: "detection"
+    severity: "critical"
+    author: "Innora-Sentinel Team"
+    version: "1.0"
+    match_logic: "any"
+    tags: ["banking", "financial", "stealer"]
+    patterns:
+      - id: "bank_string_1"
+        type: "string"
+        value: "bankinfo"
+        weight: 9.0
+        description: "银行信息关键字"
+
+      - id: "bank_regex_1"
+        type: "regex"
+        value: "\\b(creditcard|debitcard|account|pin)\\b"
+        weight: 8.0
+        description: "金融相关关键字"
+        options:
+          flags: ["IGNORECASE"]
+
+    metadata:
+      target_platforms: ["windows", "android"]
+
+  - id: "malware_003"
+    name: "加密勒索软件检测"
+    description: "检测勒索软件的典型行为模式"
+    type: "behavior"
+    severity: "critical"
+    author: "Innora-Sentinel Team"
+    version: "1.0"
+    match_logic: "any"
+    tags: ["ransomware", "encryption", "extortion"]
+    patterns:
+      - id: "ransom_string_1"
+        type: "string"
+        value: ".encrypted"
+        weight: 8.0
+        description: "加密文件扩展名"
+
+      - id: "ransom_string_2"
+        type: "string"
+        value: "pay bitcoin"
+        weight: 9.0
+        description: "勒索支付信息"
+        options:
+          case_sensitive: false
+
+    metadata:
+      mitre_technique: "T1486"
+      impact_level: "critical"

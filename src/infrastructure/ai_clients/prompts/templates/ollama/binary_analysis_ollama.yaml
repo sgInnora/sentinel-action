@@ -1,0 +1,69 @@
+id: binary_analysis_ollama
+name: Ollama二进制分析模板
+description: 针对Ollama模型优化的二进制分析提示模板
+version: 1.0.0
+base_id: binary_analysis
+category: analysis
+tags:
+  - binary
+  - analysis
+  - security
+  - ollama
+author: Innora Team
+created_at: "2025-04-10T11:00:00Z"
+models:
+  - qwen2-72b-instruct
+  - qwen2-7b-instruct
+  - llama3-70b-instruct
+required_params:
+  - binary_content
+  - analysis_type
+
+template: |
+  # 二进制代码分析
+
+  你是一位专业的安全分析师，擅长分析和审计二进制代码。请对以下二进制内容进行详细的安全分析评估。
+
+  ## 任务类型
+
+  {{analysis_type}}
+
+  {% if architecture %}
+  ## 目标架构
+
+  {{architecture}}
+  {% endif %}
+
+  ## 分析内容
+
+  ```
+  {{binary_content}}
+  ```
+
+  {% if additional_context %}
+  ## 额外上下文信息
+
+  {{additional_context}}
+  {% endif %}
+
+  ## 请按照以下结构进行分析:
+
+  1. **功能概述**：简要说明代码的主要功能和目的
+
+  2. **安全问题**：识别所有潜在的安全问题，包括但不限于：
+     - 内存安全问题
+     - 整数溢出
+     - 未初始化变量
+     - 资源泄漏
+     - 使用不安全的函数
+
+  3. **漏洞评估**：
+     - 严重性（高/中/低）
+     - 利用难度
+     - 潜在影响
+
+  4. **修复建议**：
+     - 具体的代码修复方案
+     - 安全最佳实践推荐
+
+  请直接进入分析，不需要额外的介绍或总结。要保持简洁和技术性，重点关注安全相关的发现。

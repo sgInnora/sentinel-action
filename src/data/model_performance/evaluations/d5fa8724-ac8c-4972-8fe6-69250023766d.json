@@ -1,0 +1,17 @@
+{
+  "eval_id": "d5fa8724-ac8c-4972-8fe6-69250023766d",
+  "provider": "openai",
+  "model": "gpt-4",
+  "task_type": "code_analysis",
+  "accuracy_score": 0.85,
+  "latency": 1.2,
+  "token_usage": {
+    "input": 0,
+    "output": 0,
+    "total": 0
+  },
+  "cost": 0.0,
+  "timestamp": 1781683663.040863,
+  "datetime": "2026-06-17T16:07:43.040863",
+  "metadata": {}
+}

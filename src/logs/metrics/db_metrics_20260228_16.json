@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-02-28T17:00:02.371340",
+  "metrics": {
+    "query_count": 0,
+    "slow_query_count": 0,
+    "error_count": 0,
+    "avg_query_time_ms": 0,
+    "p95_query_time_ms": 0,
+    "connection_usage": 0.0,
+    "connection_wait_time_ms": 25.31290054321289,
+    "cpu_usage": 0,
+    "memory_usage": 0,
+    "disk_usage": 0,
+    "disk_io_operations": 0,
+    "table_sizes": {},
+    "last_update": "2026-02-28 16:59:53.392348"
+  },
+  "query_stats": {
+    "total_queries": 0,
+    "slow_queries": 0,
+    "error_queries": 0,
+    "slow_query_ratio": 0.0,
+    "avg_query_time": 0.0,
+    "p95_query_time": 0.0,
+    "uptime_seconds": 100.813284
+  }
+}

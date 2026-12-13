@@ -1,0 +1,79 @@
+[
+  {
+    "id": "np01",
+    "category": "null_pointer",
+    "created_at": "2025-04-10T12:00:00.000Z",
+    "metadata": {
+      "architecture": "x86_64",
+      "severity": "medium"
+    },
+    "gdb_output": "(gdb) run\nStarting program: /home/user/null_ptr_program\n\nProgram received signal SIGSEGV, Segmentation fault.\n0x0000000000400c1d in process_data (data=0x0) at null_ptr.c:25\n25\t    result = data->value * 2;\n\n(gdb) bt\n#0  0x0000000000400c1d in process_data (data=0x0) at null_ptr.c:25\n#1  0x0000000000400c8a in main () at null_ptr.c:37\n\n(gdb) print data\n$1 = (struct data_t *) 0x0\n\n(gdb) frame 1\n#1  0x0000000000400c8a in main () at null_ptr.c:37\n37\t    int res = process_data(data_ptr);\n\n(gdb) list\n32\tint main() {\n33\t    struct data_t *data_ptr;\n34\t    \n35\t    // 忘记初始化 data_ptr\n36\t    \n37\t    int res = process_data(data_ptr);\n38\t    printf(\"Result: %d\\n\", res);\n39\t    \n40\t    return 0;\n41\t}\n\n(gdb) list process_data\n20\t\n21\tint process_data(struct data_t *data) {\n22\t    int result = 0;\n23\t    \n24\t    // 没有检查指针是否为NULL\n25\t    result = data->value * 2;\n26\t    \n27\t    return result;\n28\t}\n",
+    "analysis": {
+      "issue_type": "null_pointer_dereference",
+      "severity": "medium",
+      "location": {
+        "function": "process_data",
+        "file": "null_ptr.c",
+        "line": 25
+      },
+      "description": "程序试图解引用空指针，导致段错误。在 main 函数中创建了一个未初始化的指针变量 data_ptr，然后将其传递给 process_data 函数，该函数没有进行空指针检查就直接访问了指针指向的数据结构成员。",
+      "root_cause": "main 函数中的指针变量 data_ptr 未初始化（指向随机值或NULL），process_data 函数未检查输入参数是否为 NULL 就尝试访问其成员。",
+      "stack_trace": [
+        {"function": "process_data", "file": "null_ptr.c", "line": 25},
+        {"function": "main", "file": "null_ptr.c", "line": 37}
+      ],
+      "potential_impact": [
+        "程序崩溃",
+        "不可预测的行为",
+        "拒绝服务"
+      ],
+      "remediation": [
+        "在 process_data 函数开始处添加空指针检查: if (data == NULL) { return -1; /* 或其他错误处理 */ }",
+        "确保在 main 函数中正确初始化 data_ptr 变量: data_ptr = malloc(sizeof(struct data_t)); data_ptr->value = 10;",
+        "使用静态分析工具帮助检测潜在的空指针解引用问题"
+      ],
+      "code_snippet": "int process_data(struct data_t *data) {\n    int result = 0;\n    \n    // 没有检查指针是否为NULL\n    result = data->value * 2;  // 漏洞点：空指针解引用\n    \n    return result;\n}"
+    }
+  },
+  {
+    "id": "np02",
+    "category": "null_pointer",
+    "created_at": "2025-04-10T12:30:00.000Z",
+    "metadata": {
+      "architecture": "x86_64",
+      "severity": "low"
+    },
+    "gdb_output": "(gdb) run\nStarting program: /home/user/api_client\n\nProgram received signal SIGSEGV, Segmentation fault.\n0x0000000000400d62 in handle_response (response=0x0) at api_client.c:78\n78\t    if (response->status_code == 200) {\n\n(gdb) bt\n#0  0x0000000000400d62 in handle_response (response=0x0) at api_client.c:78\n#1  0x0000000000400f28 in fetch_data (url=0x7fffffffe8a0 \"https://api.example.com/data\") at api_client.c:112\n#2  0x0000000000401056 in main (argc=1, argv=0x7fffffffe998) at api_client.c:143\n\n(gdb) print response\n$1 = (struct api_response *) 0x0\n\n(gdb) list 78\n73\t     * 处理API响应数据\n74\t     * @param response API响应结构体\n75\t     * @return 成功返回0，失败返回-1\n76\t     */\n77\t    int handle_response(struct api_response *response) {\n78\t        if (response->status_code == 200) {\n79\t            printf(\"成功获取数据: %s\\n\", response->data);\n80\t            return 0;\n81\t        } else {\n82\t            printf(\"API错误: %d - %s\\n\", response->status_code, response->error_message);\n\n(gdb) frame 1\n#1  0x0000000000400f28 in fetch_data (url=0x7fffffffe8a0 \"https://api.example.com/data\") at api_client.c:112\n112\t        return handle_response(response);\n\n(gdb) list fetch_data\n100\t    struct api_response* fetch_data(const char *url) {\n101\t        struct api_response *response = NULL;\n102\t        \n103\t        // 尝试连接API\n104\t        if (!connect_to_api(url)) {\n105\t            fprintf(stderr, \"无法连接到API\\n\");\n106\t            return NULL;\n107\t        }\n108\t        \n109\t        // 在错误路径中，忘记初始化response\n110\t        if (has_connection_error()) {\n111\t            disconnect_from_api();\n112\t            return handle_response(response);\n113\t        }\n114\t        \n115\t        // 获取API响应\n116\t        response = perform_request();\n117\t        disconnect_from_api();\n118\t        \n119\t        return response;\n120\t    }\n",
+    "analysis": {
+      "issue_type": "null_pointer_dereference",
+      "severity": "low",
+      "location": {
+        "function": "handle_response",
+        "file": "api_client.c",
+        "line": 78
+      },
+      "description": "程序在处理API响应时发生空指针解引用。在错误处理路径中，函数返回了一个未初始化（NULL）的指针，然后尝试访问该指针指向的结构体成员。",
+      "root_cause": "fetch_data 函数在处理连接错误的路径中（第112行），传递了一个未初始化（保持为NULL）的 response 指针给 handle_response 函数，而 handle_response 函数未进行空指针检查就尝试访问该指针的成员。",
+      "stack_trace": [
+        {"function": "handle_response", "file": "api_client.c", "line": 78},
+        {"function": "fetch_data", "file": "api_client.c", "line": 112},
+        {"function": "main", "file": "api_client.c", "line": 143}
+      ],
+      "code_flow": [
+        "fetch_data 函数声明 response 变量并初始化为 NULL",
+        "检测到连接错误时，直接返回 handle_response(response)，而此时 response 仍为 NULL",
+        "handle_response 函数尝试访问 response->status_code 导致段错误"
+      ],
+      "potential_impact": [
+        "程序崩溃",
+        "API客户端无法处理连接错误"
+      ],
+      "remediation": [
+        "在 handle_response 函数开始处添加空指针检查: if (response == NULL) { return -1; }",
+        "修改 fetch_data 函数的错误路径，直接返回 NULL 或错误代码，而不是传递 NULL 给 handle_response",
+        "考虑重构错误处理逻辑，统一错误处理路径"
+      ],
+      "code_snippet": "int handle_response(struct api_response *response) {\n    if (response->status_code == 200) {  // 漏洞点：空指针解引用\n        printf(\"成功获取数据: %s\\n\", response->data);\n        return 0;\n    } else {\n        printf(\"API错误: %d - %s\\n\", response->status_code, response->error_message);\n        return -1;\n    }\n}"
+    }
+  }
+]

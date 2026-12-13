@@ -1,0 +1,144 @@
+# 报告生成任务定义
+
+- id: security_report_generation
+  name: 安全报告生成
+  description: 生成全面的安全分析报告
+  type: report_generation
+  parameters:
+    - name: analysis_results
+      description: 分析结果数据
+      type: object
+      required: true
+    - name: target_name
+      description: 分析目标名称
+      type: string
+      required: true
+    - name: include_sections
+      description: 要包含的报告部分
+      type: array
+      required: false
+      default:
+        - executive_summary
+        - findings
+        - recommendations
+        - appendices
+    - name: report_format
+      description: 报告格式
+      type: string
+      required: false
+      default: markdown
+      choices:
+        - markdown
+        - html
+        - plain
+  outputs:
+    - name: report
+      description: 生成的报告
+      type: string
+    - name: summary
+      description: 报告摘要
+      type: string
+    - name: risk_score
+      description: 风险评分
+      type: number
+  priority: medium
+  timeout: 900
+  template_id: security_report_comprehensive
+  model: claude-3-opus-20240229
+  fallback_models:
+    - claude-3-sonnet-20240229
+  max_retries: 2
+  tags:
+    - report
+    - security
+    - generation
+
+- id: vulnerability_report
+  name: 漏洞报告
+  description: 为发现的漏洞生成详细报告
+  type: report_generation
+  parameters:
+    - name: vulnerability_data
+      description: 漏洞数据
+      type: object
+      required: true
+    - name: target_name
+      description: 目标名称
+      type: string
+      required: true
+    - name: include_mitigations
+      description: 是否包含缓解措施
+      type: boolean
+      required: false
+      default: true
+    - name: include_cve
+      description: 是否包含CVE引用
+      type: boolean
+      required: false
+      default: true
+  outputs:
+    - name: report
+      description: 生成的报告
+      type: string
+    - name: severity_summary
+      description: 严重性汇总
+      type: object
+    - name: top_vulnerabilities
+      description: 顶级漏洞
+      type: array
+  priority: high
+  timeout: 600
+  dependencies:
+    - vulnerability_scan
+  template_id: security_report_comprehensive
+  model: claude-3-opus-20240229
+  max_retries: 1
+  tags:
+    - report
+    - vulnerability
+    - security
+
+- id: code_audit_report
+  name: 代码审计报告
+  description: 生成代码审计结果报告
+  type: report_generation
+  parameters:
+    - name: audit_results
+      description: 审计结果
+      type: object
+      required: true
+    - name: code_stats
+      description: 代码统计信息
+      type: object
+      required: false
+    - name: include_code_snippets
+      description: 是否包含代码片段
+      type: boolean
+      required: false
+      default: true
+    - name: best_practices
+      description: 是否包含最佳实践建议
+      type: boolean
+      required: false
+      default: true
+  outputs:
+    - name: report
+      description: 生成的报告
+      type: string
+    - name: quality_metrics
+      description: 质量指标
+      type: object
+    - name: improvement_areas
+      description: 改进领域
+      type: array
+  priority: medium
+  timeout: 720
+  dependencies:
+    - code_audit
+  template_id: security_report_comprehensive
+  model: claude-3-opus-20240229
+  max_retries: 1
+  tags:
+    - report
+    - code
+    - audit

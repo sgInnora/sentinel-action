@@ -1,0 +1,82 @@
+# Innora-Sentinel baseline Semgrep rules (hermetic, no network pack fetch).
+# Used by tools_external_engines.scan_*_with_semgrep when no custom config given.
+rules:
+  - id: sentinel.cmd-injection-os-system
+    patterns:
+      - pattern: os.system(...)
+    message: "OS command execution via os.system (CWE-78)"
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH
+
+  - id: sentinel.cmd-injection-eval
+    patterns:
+      - pattern: eval(...)
+    message: "Dynamic code evaluation via eval (CWE-95)"
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-95"
+      confidence: HIGH
+
+  - id: sentinel.cmd-injection-exec
+    patterns:
+      - pattern: exec(...)
+    message: "Dynamic code execution via exec (CWE-95)"
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-95"
+      confidence: HIGH
+
+  - id: sentinel.insecure-pickle
+    patterns:
+      - pattern: pickle.loads(...)
+    message: "Insecure deserialization via pickle.loads (CWE-502)"
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-502"
+      confidence: HIGH
+
+  - id: sentinel.yaml-unsafe-load
+    patterns:
+      - pattern: yaml.load(...)
+    message: "Unsafe YAML load (CWE-502)"
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: "CWE-502"
+      confidence: MEDIUM
+
+  - id: sentinel.java-runtime-exec
+    patterns:
+      - pattern: Runtime.getRuntime().exec(...)
+    message: "Java Runtime.exec command execution (CWE-78)"
+    languages: [java]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH
+
+  - id: sentinel.js-eval
+    patterns:
+      - pattern: eval(...)
+    message: "JavaScript eval (CWE-95)"
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-95"
+      confidence: HIGH
+
+  - id: sentinel.js-child-process-exec
+    patterns:
+      - pattern: child_process.exec(...)
+    message: "Node child_process.exec (CWE-78)"
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH

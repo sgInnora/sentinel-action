@@ -1,0 +1,829 @@
+> """
+> AutoGDB引擎模块 - 提供核心自动化GDB分析功能
+
+> 此模块实现了AutoGDB引擎的核心功能，包括环境准备、GDB服务器启动、
+> 进程附加、调试会话管理以及数据分析等。所有操作均包含完整的异常
+> 处理逻辑，确保分析过程的稳定性和可靠性。
+> """
+
+> import os
+> import sys
+> import json
+> import asyncio
+> import logging
+> import tempfile
+> import subprocess
+> from typing import Dict, Any, Optional, List, Tuple
+> import aiohttp
+> import shutil
+
+  # 导入自定义异常
+> from .exceptions import (
+>     AutoGDBBaseException,
+>     EnvironmentException,
+>     ConnectionException,
+>     ProcessException,
+>     DataProcessingException,
+>     AndroidException,
+>     AIAnalysisException,
+>     TimeoutException
+> )
+
+  # 设置日志
+> logger = logging.getLogger(__name__)
+
+  # 定义统一的日志格式函数 - 已废弃，请使用 log_event
+> def log_with_context(logger_func, func_name, message, **extra):
+>     """使用统一格式记录日志 (已废弃，请使用 log_event)
+
+>     Args:
+>         logger_func: 日志函数 (logger.info, logger.error等)
+>         func_name: 调用的函数名
+>         message: 日志消息
+>         **extra: 额外上下文信息，将会格式化为JSON字符串
+>     """
+      # 调用新的日志函数
+>     if logger_func == logger.error:
+>         log_event("error", func_name, message, **extra)
+>     elif logger_func == logger.warning:
+!         log_event("warning", func_name, message, **extra)
+>     elif logger_func == logger.info:
+>         log_event("info", func_name, message, **extra)
+!     elif logger_func == logger.debug:
+!         log_event("debug", func_name, message, **extra)
+!     else:
+          # 默认为info级别
+!         log_event("info", func_name, message, **extra)
+
+> def log_event(level, method, message, **context):
+>     """统一的日志记录方法
+
+>     Args:
+>         level (str): 日志级别 ("error", "warning", "info", "debug")
+>         method (str): 调用方法名
+>         message (str): 日志消息
+>         **context: 额外上下文信息，将会格式化为JSON字符串
+>     """
+      # 序列化上下文信息
+>     context_str = ""
+>     if context:
+>         try:
+>             context_str = f" | Context: {json.dumps(context, ensure_ascii=False)}"
+!         except Exception as e:
+!             context_str = f" | Context: Error serializing context - {e}"
+
+      # 完整日志消息
+>     log_message = f"[{method}] {message}{context_str}"
+
+      # 根据级别记录日志
+>     if level == "error":
+>         logger.error(log_message)
+>     elif level == "warning":
+!         logger.warning(log_message)
+>     elif level == "info":
+>         logger.info(log_message)
+!     elif level == "debug":
+!         logger.debug(log_message)
+!     else:
+          # 默认为info级别
+!         logger.info(log_message)
+
+> class ResourceManager:
+>     """资源管理器，负责跟踪和清理临时资源"""
+
+>     def __init__(self):
+>         self.temp_dirs = []
+>         self.temp_files = []
+>         self.processes = []
+
+>     def register_dir(self, dir_path):
+>         """注册临时目录以便后续清理"""
+>         if dir_path and os.path.exists(dir_path):
+>             self.temp_dirs.append(dir_path)
+
+>     def register_file(self, file_path):
+>         """注册临时文件以便后续清理"""
+>         if file_path and os.path.exists(file_path):
+>             self.temp_files.append(file_path)
+
+>     def register_process(self, process):
+>         """注册子进程以便后续清理"""
+>         if process:
+>             self.processes.append(process)
+
+>     async def cleanup(self):
+>         """清理所有注册的资源"""
+          # 终止所有进程
+>         for process in self.processes:
+>             try:
+>                 if process.poll() is None:  # 如果进程仍在运行
+>                     process.terminate()
+>                     try:
+>                         await asyncio.wait_for(process.wait(), timeout=5.0)
+!                     except asyncio.TimeoutError:
+!                         process.kill()  # 如果无法正常终止，强制终止
+!             except Exception as e:
+!                 log_event("warning", "ResourceManager.cleanup", "清理进程时出错", error=str(e), process_id=process.pid if hasattr(process, 'pid') else 'unknown')
+
+          # 删除临时文件
+>         for file_path in self.temp_files:
+>             try:
+>                 if os.path.exists(file_path):
+>                     os.remove(file_path)
+!             except Exception as e:
+!                 log_event("warning", "ResourceManager.cleanup", "删除临时文件时出错", error=str(e), file_path=file_path)
+
+          # 删除临时目录
+>         for dir_path in self.temp_dirs:
+>             try:
+>                 if os.path.exists(dir_path):
+>                     shutil.rmtree(dir_path, ignore_errors=True)
+!             except Exception as e:
+!                 log_event("warning", "ResourceManager.cleanup", "删除临时目录时出错", error=str(e), dir_path=dir_path)
+
+          # 清空资源列表
+>         self.processes = []
+>         self.temp_files = []
+>         self.temp_dirs = []
+
+> class AutoGDBEngine:
+>     """AutoGDB引擎核心类，提供自动化GDB调试和分析功能"""
+
+>     def __init__(self, config: Optional[Dict[str, Any]] = None):
+>         """初始化AutoGDB引擎
+
+>         Args:
+>             config (Dict[str, Any], optional): 引擎配置字典，默认为None
+>         """
+>         self.config = config or {}
+>         self.resource_manager = ResourceManager()
+>         self.server_process = None
+>         self.server_port = self.config.get('server_port', 8888)
+>         self.server_url = f"http://localhost:{self.server_port}"
+>         self.temp_dir = None
+>         self.session = None
+>         self.is_connected = False
+
+>     async def __aenter__(self):
+>         """异步上下文管理器入口"""
+!         self.session = aiohttp.ClientSession()
+!         return self
+
+>     async def __aexit__(self, exc_type, exc_val, exc_tb):
+>         """异步上下文管理器退出，确保资源清理"""
+!         if self.session and not self.session.closed:
+!             await self.session.close()
+!         await self.close()
+
+>     async def close(self):
+>         """关闭引擎并清理资源"""
+!         try:
+!             if self.is_connected:
+!                 await self._disconnect()
+!             await self.resource_manager.cleanup()
+!         except Exception as e:
+!             log_event("error", "close", "关闭引擎时出错", error=str(e))
+
+>     async def _prepare_environment(self, file_path: str, file_type: str, options: Dict[str, Any]) -> Dict[str, Any]:
+>         """准备分析环境
+
+>         Args:
+>             file_path (str): 要分析的文件路径
+>             file_type (str): 文件类型 (elf, apk, so等)
+>             options (Dict[str, Any]): 分析选项
+
+>         Returns:
+>             Dict[str, Any]: 环境准备结果
+
+>         Raises:
+>             EnvironmentException: 当环境准备过程中出现错误时
+>         """
+>         try:
+              # 创建临时目录
+>             self.temp_dir = tempfile.mkdtemp(prefix="autogdb_")
+>             self.resource_manager.register_dir(self.temp_dir)
+
+              # 检查工具依赖
+>             if not self._check_dependencies():
+!                 raise EnvironmentException("缺少必要的依赖工具")
+
+              # 准备分析文件
+>             prepared_file = self._prepare_file(file_path, file_type)
+
+              # 返回环境准备结果
+!             return {
+!                 "temp_dir": self.temp_dir,
+!                 "prepared_file": prepared_file,
+!                 "file_type": file_type
+!             }
+>         except FileNotFoundError as e:
+>             log_event("error", "_prepare_environment", "环境配置错误: 找不到必要文件", error=str(e), file_path=file_path, file_type=file_type)
+>             raise EnvironmentException(f"找不到必要文件: {e} (文件路径: {file_path}, 文件类型: {file_type})", cause=e)
+>         except PermissionError as e:
+>             log_event("error", "_prepare_environment", "环境配置错误: 权限不足", error=str(e), file_path=file_path, file_type=file_type)
+>             raise EnvironmentException(f"权限不足: {e} (文件路径: {file_path}, 文件类型: {file_type})", cause=e)
+>         except subprocess.CalledProcessError as e:
+>             log_event("error", "_prepare_environment", "外部命令执行失败", error=str(e), command=getattr(e, 'cmd', '未知'), return_code=getattr(e, 'returncode', '未知'))
+>             raise EnvironmentException(f"外部命令执行失败: 命令 '{e.cmd}' 返回代码 {e.returncode}, 可能是所需工具未安装或配置不正确", cause=e)
+!         except Exception as e:
+!             log_event("error", "_prepare_environment", "未预期错误", error=str(e), file_path=file_path, file_type=file_type)
+!             raise EnvironmentException(f"环境准备过程中发生未预期错误: {e} (文件路径: {file_path}, 文件类型: {file_type})", cause=e)
+
+>     def _check_dependencies(self) -> bool:
+>         """检查必要的依赖工具是否存在
+
+>         Returns:
+>             bool: 所有依赖工具都存在返回True，否则返回False
+>         """
+>         try:
+              # 检查GDB
+>             subprocess.run(["gdb", "--version"], capture_output=True, check=True)
+
+              # 检查ADB (如果需要Android支持)
+>             if self.config.get('android_support', False):
+!                 subprocess.run(["adb", "version"], capture_output=True, check=True)
+
+>             return True
+!         except (subprocess.SubprocessError, FileNotFoundError) as e:
+!             log_with_context(logger.error, "_check_dependencies", f"检查依赖时发生错误", error=str(e), android_support=self.config.get('android_support', False))
+!             return False
+
+>     def _prepare_file(self, file_path: str, file_type: str) -> str:
+>         """准备分析文件
+
+>         Args:
+>             file_path (str): 原始文件路径
+>             file_type (str): 文件类型
+
+>         Returns:
+>             str: 准备好的文件路径
+
+>         Raises:
+>             EnvironmentException: 当文件准备过程中出现错误时
+>         """
+!         try:
+              # 为不同文件类型执行不同的准备流程
+!             if file_type == "apk":
+!                 return self._prepare_apk(file_path)
+!             elif file_type in ["so", "elf"]:
+!                 return self._prepare_binary(file_path)
+!             else:
+                  # 直接复制文件到临时目录
+!                 dest_path = os.path.join(self.temp_dir, os.path.basename(file_path))
+!                 shutil.copy2(file_path, dest_path)
+!                 return dest_path
+!         except Exception as e:
+!             log_with_context(logger.error, "_prepare_file", f"准备文件时出错", error=str(e), file_path=file_path, file_type=file_type)
+!             raise EnvironmentException(f"准备文件失败: {e} (文件路径: {file_path}, 文件类型: {file_type}, 临时目录: {self.temp_dir})", cause=e)
+
+>     def _prepare_apk(self, apk_path: str) -> str:
+>         """准备APK文件以进行分析
+
+>         Args:
+>             apk_path (str): APK文件路径
+
+>         Returns:
+>             str: 处理后的文件路径
+
+>         Raises:
+>             AndroidException: 当APK准备过程中出现Android特定错误时
+>         """
+!         try:
+              # 提取APK中的SO文件
+              # 这里是简化的示例，实际实现可能需要使用apktool或其他工具
+!             dest_path = os.path.join(self.temp_dir, os.path.basename(apk_path))
+!             shutil.copy2(apk_path, dest_path)
+
+              # 这里可以添加解包APK和提取SO文件的逻辑
+
+!             return dest_path
+!         except Exception as e:
+!             log_with_context(logger.error, "_prepare_apk", f"准备APK文件时出错", error=str(e), apk_path=apk_path)
+!             raise AndroidException(f"准备APK文件失败: {e} (APK路径: {apk_path}, 临时目录: {self.temp_dir})", cause=e)
+
+>     def _prepare_binary(self, binary_path: str) -> str:
+>         """准备二进制文件以进行分析
+
+>         Args:
+>             binary_path (str): 二进制文件路径
+
+>         Returns:
+>             str: 处理后的文件路径
+>         """
+!         dest_path = os.path.join(self.temp_dir, os.path.basename(binary_path))
+!         shutil.copy2(binary_path, dest_path)
+
+          # 确保文件有执行权限
+!         os.chmod(dest_path, os.stat(dest_path).st_mode | 0o111)
+
+!         return dest_path
+
+>     async def _start_autogdb_server(self, env_info: Dict[str, Any]) -> None:
+>         """启动AutoGDB服务器
+
+>         Args:
+>             env_info (Dict[str, Any]): 环境信息
+
+>         Raises:
+>             ConnectionException: 当服务器启动失败时
+>             ProcessException: 当服务器进程管理出现问题时
+>         """
+>         try:
+              # 检查端口是否已占用
+>             if await self._is_port_in_use(self.server_port):
+>                 raise ConnectionException(f"端口 {self.server_port} 已被占用")
+
+              # 构建启动命令
+>             cmd = [
+>                 "python",
+>                 "-m", "autogdb.server",
+>                 "--port", str(self.server_port),
+>                 "--working-dir", self.temp_dir
+>             ]
+
+              # 添加其他参数
+>             if self.config.get('debug', False):
+!                 cmd.append("--debug")
+
+              # 启动服务器进程
+>             self.server_process = await asyncio.create_subprocess_exec(
+>                 *cmd,
+>                 stdout=asyncio.subprocess.PIPE,
+>                 stderr=asyncio.subprocess.PIPE
+>             )
+
+              # 注册进程以便后续清理
+!             self.resource_manager.register_process(self.server_process)
+
+              # 等待服务器启动
+!             await self._wait_for_server()
+
+!             log_event("info", "_start_autogdb_server", "AutoGDB服务器已启动", port=self.server_port, temp_dir=self.temp_dir)
+>         except asyncio.TimeoutError as e:
+!             log_event("error", "_start_autogdb_server", "等待服务器启动超时", error=str(e), port=self.server_port)
+!             raise TimeoutException("服务器启动超时", cause=e)
+>         except ConnectionRefusedError as e:
+!             log_event("error", "_start_autogdb_server", "连接服务器被拒绝", error=str(e), port=self.server_port)
+!             raise ConnectionException("服务器连接被拒绝", cause=e)
+>         except OSError as e:
+>             log_event("error", "_start_autogdb_server", "启动服务器时发生OS错误", error=str(e), errno=getattr(e, 'errno', '未知'), port=self.server_port)
+>             if e.errno == 98:  # Address already in use
+!                 raise ConnectionException(f"端口 {self.server_port} 已被占用，无法启动AutoGDB服务器。请尝试关闭占用该端口的程序或指定其他端口", cause=e)
+>             raise ProcessException(f"启动AutoGDB服务器失败: {e} (端口: {self.server_port}, 工作目录: {self.temp_dir})", cause=e)
+>         except Exception as e:
+>             log_event("error", "_start_autogdb_server", "启动服务器时发生未预期错误", error=str(e), port=self.server_port)
+>             raise ProcessException(f"启动服务器失败: {e}", cause=e)
+
+>     async def _is_port_in_use(self, port: int) -> bool:
+>         """检查端口是否已被占用
+
+>         Args:
+>             port (int): 要检查的端口号
+
+>         Returns:
+>             bool: 如果端口已被占用返回True，否则返回False
+>         """
+!         import socket
+!         try:
+!             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+!                 result = s.connect_ex(('localhost', port)) == 0
+!                 return result
+!         except Exception as e:
+!             log_with_context(logger.warning, "_is_port_in_use", f"检查端口占用时出错", error=str(e), port=port)
+              # 出错时保守地假设端口已被占用
+!             return True
+
+>     async def _wait_for_server(self, timeout: float = 30.0) -> None:
+>         """等待服务器启动并准备就绪
+
+>         Args:
+>             timeout (float, optional): 超时时间(秒)，默认为30秒
+
+>         Raises:
+>             TimeoutException: 当等待服务器启动超时时
+>             ConnectionException: 当连接服务器失败时
+>         """
+>         start_time = asyncio.get_event_loop().time()
+
+>         while True:
+              # 检查是否超时
+>             if asyncio.get_event_loop().time() - start_time > timeout:
+>                 raise TimeoutException(f"等待AutoGDB服务器启动超过 {timeout} 秒，服务器可能启动失败或响应缓慢 (端口: {self.server_port})")
+
+!             try:
+                  # 尝试连接服务器健康检查端点
+!                 async with self.session.get(f"{self.server_url}/health", timeout=1.0) as response:
+!                     if response.status == 200:
+!                         data = await response.json()
+!                         if data.get('status') == 'ok':
+!                             return
+!             except (aiohttp.ClientError, asyncio.TimeoutError):
+                  # 连接失败，等待后重试
+-                 pass
+
+              # 检查服务器进程是否仍在运行
+!             if self.server_process and self.server_process.returncode is not None:
+!                 stderr = await self.server_process.stderr.read()
+!                 raise ConnectionException(f"AutoGDB服务器进程已异常终止，返回码: {self.server_process.returncode}, 错误信息: {stderr.decode()}，请检查服务器日志获取详细信息")
+
+              # 等待后重试
+!             await asyncio.sleep(0.5)
+
+>     async def _connect(self, env_info: Dict[str, Any]) -> None:
+>         """连接到AutoGDB服务器
+
+>         Args:
+>             env_info (Dict[str, Any]): 环境信息
+
+>         Raises:
+>             ConnectionException: 当连接服务器失败时
+>         """
+>         try:
+              # 发送连接请求
+>             async with self.session.post(
+>                 f"{self.server_url}/connect",
+>                 json={"file_path": env_info["prepared_file"], "file_type": env_info["file_type"]}
+>             ) as response:
+>                 if response.status != 200:
+>                     error_text = await response.text()
+>                     raise ConnectionException(f"连接AutoGDB服务器失败: HTTP状态码 {response.status}，错误信息: {error_text} (服务器URL: {self.server_url})")
+
+>                 data = await response.json()
+>                 if data.get('status') != 'connected':
+>                     raise ConnectionException(f"连接AutoGDB服务器失败: {data.get('error', '未知错误')} (服务器URL: {self.server_url}, 文件类型: {env_info.get('file_type', '未知')})")
+
+>             self.is_connected = True
+>             log_with_context(logger.info, "_connect", "已成功连接到AutoGDB服务器", server_url=self.server_url, file_type=env_info.get('file_type', '未知'))
+>         except aiohttp.ClientError as e:
+>             log_with_context(logger.error, "_connect", f"HTTP请求错误", error=str(e), server_url=self.server_url)
+>             raise ConnectionException(f"HTTP请求错误: {e} (服务器URL: {self.server_url}, 尝试连接的文件: {env_info.get('prepared_file', '未知')})", cause=e)
+>         except asyncio.TimeoutError as e:
+!             log_with_context(logger.error, "_connect", f"连接超时", error=str(e), server_url=self.server_url)
+!             raise TimeoutException(f"连接AutoGDB服务器超时 (服务器URL: {self.server_url}, 尝试连接的文件: {env_info.get('prepared_file', '未知')})", cause=e)
+>         except json.JSONDecodeError as e:
+>             log_with_context(logger.error, "_connect", f"解析响应JSON时出错", error=str(e), server_url=self.server_url)
+>             raise DataProcessingException(f"解析服务器响应JSON失败: {e} (服务器URL: {self.server_url})", cause=e)
+>         except Exception as e:
+>             log_with_context(logger.error, "_connect", f"连接服务器时发生未预期错误", error=str(e), server_url=self.server_url, env_info=env_info)
+>             raise ConnectionException(f"连接AutoGDB服务器失败: {e} (服务器URL: {self.server_url}, 尝试连接的文件: {env_info.get('prepared_file', '未知')})", cause=e)
+
+>     async def _disconnect(self) -> None:
+>         """断开与AutoGDB服务器的连接
+
+>         Raises:
+>             ConnectionException: 当断开连接失败时
+>         """
+>         if not self.is_connected or not self.session:
+>             return
+
+>         try:
+              # 发送断开连接请求
+>             async with self.session.post(f"{self.server_url}/disconnect") as response:
+>                 if response.status != 200:
+!                     error_text = await response.text()
+!                     log_with_context(logger.warning, "_disconnect", f"断开连接返回非200状态", status=response.status, error=error_text, server_url=self.server_url)
+
+>             self.is_connected = False
+>             log_with_context(logger.info, "_disconnect", "已断开与AutoGDB服务器的连接", server_url=self.server_url)
+>         except Exception as e:
+>             log_with_context(logger.error, "_disconnect", f"断开连接时出错", error=str(e), server_url=self.server_url)
+              # 即使出错也设置为未连接，因为我们将要关闭会话
+>             self.is_connected = False
+>             raise ConnectionException(f"断开AutoGDB服务器连接失败: {e} (服务器URL: {self.server_url})", cause=e)
+
+>     async def _execute_command(self, command: str, args: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+>         """执行调试命令
+
+>         Args:
+>             command (str): 命令名称
+>             args (Dict[str, Any], optional): 命令参数，默认为None
+
+>         Returns:
+>             Dict[str, Any]: 命令执行结果
+
+>         Raises:
+>             ConnectionException: 当与服务器通信失败时
+>             DataProcessingException: 当处理响应数据时出错时
+>             TimeoutException: 当命令执行超时时
+>         """
+>         if not self.is_connected or not self.session:
+>             raise ConnectionException(f"尝试执行命令'{command}'失败: 未连接到AutoGDB服务器，请先调用connect方法建立连接")
+
+>         try:
+>             payload = {"command": command}
+>             if args:
+!                 payload["args"] = args
+
+>             async with self.session.post(
+>                 f"{self.server_url}/execute",
+>                 json=payload,
+>                 timeout=self.config.get('command_timeout', 60.0)
+>             ) as response:
+!                 if response.status != 200:
+!                     error_text = await response.text()
+!                     raise ConnectionException(f"执行命令'{command}'失败: HTTP状态码 {response.status}，错误信息: {error_text} (服务器URL: {self.server_url})")
+
+!                 data = await response.json()
+!                 if data.get('status') != 'success':
+!                     error_msg = data.get('error', '未知错误')
+!                     raise DataProcessingException(f"命令'{command}'执行返回错误: {error_msg} (参数: {args})")
+
+!                 return data.get('result', {})
+>         except aiohttp.ClientError as e:
+!             log_with_context(logger.error, "_execute_command", f"执行命令时HTTP请求错误", error=str(e), command=command, args=args)
+!             raise ConnectionException(f"执行命令'{command}'时发生HTTP请求错误: {e} (服务器URL: {self.server_url}, 参数: {args})", cause=e)
+>         except asyncio.TimeoutError as e:
+>             log_with_context(logger.error, "_execute_command", f"执行命令超时", error=str(e), command=command, args=args, timeout=self.config.get('command_timeout', 60.0))
+>             raise TimeoutException(f"执行命令 '{command}' 超时(超时设置: {self.config.get('command_timeout', 60.0)}秒, 参数: {args})", cause=e)
+!         except json.JSONDecodeError as e:
+!             log_with_context(logger.error, "_execute_command", f"解析命令响应JSON时出错", error=str(e), command=command)
+!             raise DataProcessingException(f"解析命令'{command}'响应JSON失败: {e} (服务器URL: {self.server_url})", cause=e)
+!         except Exception as e:
+!             log_with_context(logger.error, "_execute_command", f"执行命令时发生未预期错误", error=str(e), command=command, args=args)
+!             if isinstance(e, (ConnectionException, DataProcessingException, TimeoutException)):
+!                 raise
+!             raise DataProcessingException(f"执行命令 '{command}' 时出错: {e} (服务器URL: {self.server_url}, 参数: {args})", cause=e)
+
+>     async def _parallel_execute_commands(self, commands: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+>         """并行执行多个命令
+
+>         Args:
+>             commands (List[Dict[str, Any]]): 命令列表，每个命令是一个字典，包含command和args
+
+>         Returns:
+>             List[Dict[str, Any]]: 命令执行结果列表
+
+>         Raises:
+>             ConnectionException: 当与服务器通信失败时
+>             DataProcessingException: 当处理响应数据时出错时
+>             TimeoutException: 当命令执行超时时
+>         """
+>         tasks = [
+>             self._execute_command(cmd["command"], cmd.get("args"))
+>             for cmd in commands
+>         ]
+>         return await asyncio.gather(*tasks)
+
+>     async def _analyze_data(self, data: Dict[str, Any]) -> Dict[str, Any]:
+>         """分析收集到的数据
+
+>         Args:
+>             data (Dict[str, Any]): 待分析的数据
+
+>         Returns:
+>             Dict[str, Any]: 分析结果
+
+>         Raises:
+>             DataProcessingException: 当数据分析过程中出现错误时
+>             AIAnalysisException: 当AI分析过程中出现错误时
+>         """
+>         try:
+              # 创建分析任务列表
+>             analysis_tasks = [
+>                 asyncio.create_task(self._extract_basic_info_async(data)),
+>                 asyncio.create_task(self._analyze_memory_map_async(data.get('memory_map', []))),
+>                 asyncio.create_task(self._analyze_call_graph_async(data.get('execution_trace', []))),
+>             ]
+
+>             if self.config.get('enable_ai_analysis', False):
+>                 analysis_tasks.append(asyncio.create_task(self._perform_ai_analysis(data)))
+
+              # 并行执行所有分析任务
+>             results = await asyncio.gather(*analysis_tasks)
+
+              # 组装结果
+>             result = {
+>                 "basic_info": results[0],
+>                 "memory_map": results[1],
+>                 "call_graph": results[2],
+>             }
+
+>             if self.config.get('enable_ai_analysis', False):
+>                 result['ai_analysis'] = results[3]
+
+>             return result
+>         except Exception as e:
+>             log_event("error", "_analyze_data", "数据分析错误",
+>                      error=str(e),
+>                      data_keys=list(data.keys()) if isinstance(data, dict) else 'not_dict')
+
+              # 检查是否是AI分析相关的错误
+>             if self.config.get('enable_ai_analysis', False) and len(analysis_tasks) > 3:
+>                 raise AIAnalysisException(
+>                     f"AI分析引擎处理失败: {e}",
+>                     cause=e
+>                 )
+
+!             raise DataProcessingException(
+!                 f"数据分析引擎处理错误: {e} (分析数据大小: {len(str(data)) if isinstance(data, dict) else '未知'} 字节)",
+!                 cause=e
+!             )
+
+>     async def _extract_basic_info_async(self, data: Dict[str, Any]) -> Dict[str, Any]:
+>         """异步提取基本信息
+
+>         Args:
+>             data (Dict[str, Any]): 原始数据
+
+>         Returns:
+>             Dict[str, Any]: 基本信息
+>         """
+>         return {
+>             "file_type": data.get('file_type', ''),
+>             "arch": data.get('architecture', ''),
+>             "entry_point": data.get('entry_point', ''),
+>             "sections": data.get('sections', []),
+>         }
+
+>     async def _analyze_memory_map_async(self, memory_map: List[Dict[str, Any]]) -> Dict[str, Any]:
+>         """异步分析内存映射
+
+>         Args:
+>             memory_map (List[Dict[str, Any]]): 内存映射数据
+
+>         Returns:
+>             Dict[str, Any]: 内存映射分析结果
+>         """
+>         return {
+>             "total_regions": len(memory_map),
+>             "executable_regions": [
+>                 region for region in memory_map
+>                 if region.get('permissions', '').find('x') != -1
+>             ],
+>             "writable_regions": [
+>                 region for region in memory_map
+>                 if region.get('permissions', '').find('w') != -1
+>             ],
+>         }
+
+>     async def _analyze_call_graph_async(self, execution_trace: List[Dict[str, Any]]) -> Dict[str, Any]:
+>         """异步分析执行轨迹生成调用图
+
+>         Args:
+>             execution_trace (List[Dict[str, Any]]): 执行轨迹数据
+
+>         Returns:
+>             Dict[str, Any]: 调用图分析结果
+>         """
+>         return {
+>             "total_calls": len(execution_trace),
+>             "unique_functions": len(set(
+>                 call.get('function', '') for call in execution_trace
+>             )),
+>             "call_depth": max(
+>                 (call.get('depth', 0) for call in execution_trace),
+>                 default=0
+>             ),
+>         }
+
+>     def _get_current_time(self) -> str:
+>         """获取当前时间字符串
+
+>         Returns:
+>             str: ISO格式的当前时间
+>         """
+>         from datetime import datetime
+>         return datetime.now().isoformat()
+
+>     async def _perform_ai_analysis(self, data: Dict[str, Any]) -> Dict[str, Any]:
+>         """执行AI辅助分析
+
+>         Args:
+>             data (Dict[str, Any]): 原始数据
+
+>         Returns:
+>             Dict[str, Any]: AI分析结果
+
+>         Raises:
+>             AIAnalysisException: 当AI分析过程中出现错误时
+>         """
+>         try:
+              # 这里是一个简化的示例，实际实现会连接到AI服务
+              # 在实际实现中，可能会使用外部AI服务API
+
+              # 模拟调用AI分析服务
+>             analysis_result = {
+>                 "security_assessment": "未检测到明显安全问题",
+>                 "function_purposes": [
+>                     {"name": "main", "purpose": "程序入口点，初始化环境并启动主循环"},
+>                     {"name": "process_data", "purpose": "处理输入数据，执行核心业务逻辑"},
+>                 ],
+>                 "potential_vulnerabilities": [],
+>                 "optimization_suggestions": ["考虑优化内存分配策略以减少碎片化"],
+>             }
+
+>             return analysis_result
+!         except Exception as e:
+!             log_with_context(logger.error, "_perform_ai_analysis", f"AI分析服务错误", error=str(e), ai_config=self.config.get('ai_analysis_config', {}))
+!             raise AIAnalysisException(f"AI分析服务调用失败: {e} (AI配置: {self.config.get('ai_analysis_config', {})})", cause=e)
+
+>     async def analyze(self, file_path: str, file_type: str, options: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+>         """执行完整分析流程
+
+>         此方法执行完整的分析流程，包括环境准备、服务器启动、连接、
+>         数据收集、分析和清理，将分析结果作为结构化数据返回。
+
+>         Args:
+>             file_path (str): 要分析的文件路径
+>             file_type (str): 文件类型 (elf, apk, so等)
+>             options (Dict[str, Any], optional): 分析选项，默认为None
+
+>         Returns:
+>             Dict[str, Any]: 分析结果
+
+>         Raises:
+>             AutoGDBBaseException: 当分析过程中出现任何错误时
+>         """
+          # 检查文件是否存在
+>         if not os.path.exists(file_path):
+>             raise EnvironmentException(f"要分析的文件不存在: {file_path} (文件类型: {file_type})")
+
+>         options = options or {}
+
+>         try:
+              # 准备环境
+>             env_info = await self._prepare_environment(file_path, file_type, options)
+
+              # 并行执行服务器启动和连接
+>             await self._start_autogdb_server(env_info)
+>             await self._connect(env_info)
+
+              # 并行执行数据收集和分析
+>             raw_data = await self._collect_data(options)
+>             result = await self._analyze_data(raw_data)
+
+              # 添加元数据
+>             result['metadata'] = {
+>                 'file_path': file_path,
+>                 'file_type': file_type,
+>                 'analysis_time': self._get_current_time(),
+>                 'options': options,
+>             }
+
+>             return result
+>         except AutoGDBBaseException:
+              # 重新抛出已经是AutoGDBBaseException的异常
+>             raise
+>         except Exception as e:
+              # 将其他未捕获的异常包装为AutoGDBBaseException
+>             log_with_context(logger.error, "analyze", f"分析过程中发生未预期错误", error=str(e), file_path=file_path, file_type=file_type)
+>             raise AutoGDBBaseException(f"分析过程中发生未预期错误: {e} (文件路径: {file_path}, 文件类型: {file_type}, 选项: {options})", cause=e)
+>         finally:
+              # 确保资源被清理
+>             try:
+>                 if self.is_connected:
+!                     await self._disconnect()
+>                 await self.resource_manager.cleanup()
+!             except Exception as e:
+!                 log_with_context(logger.error, "analyze", f"清理资源时出错", error=str(e))
+
+>     async def _collect_data(self, options: Dict[str, Any]) -> Dict[str, Any]:
+>         """收集分析数据
+
+>         Args:
+>             options (Dict[str, Any]): 分析选项
+
+>         Returns:
+>             Dict[str, Any]: 收集到的数据
+
+>         Raises:
+>             DataProcessingException: 当数据收集过程中出现错误时
+>             TimeoutException: 当数据收集操作超时时
+>         """
+!         try:
+              # 准备要执行的命令列表
+!             commands = [
+!                 {"command": "get_info"},
+!                 {"command": "get_memory_map"}
+!             ]
+
+!             if options.get('enable_tracing', True):
+!                 commands.append({
+!                     "command": "trace_execution",
+!                     "args": {
+!                         "entry_point": options.get('entry_point', ''),
+!                         "max_depth": options.get('max_trace_depth', 10),
+!                         "timeout": options.get('trace_timeout', 30),
+!                     }
+!                 })
+
+              # 并行执行所有命令
+!             results = await self._parallel_execute_commands(commands)
+
+              # 合并结果
+!             data = {**results[0]}  # 基本信息
+!             data["memory_map"] = results[1].get('memory_map', [])  # 内存映射
+
+!             if options.get('enable_tracing', True):
+!                 data["execution_trace"] = results[2].get('trace', [])  # 执行跟踪
+!             else:
+!                 data["execution_trace"] = []
+
+!             data["file_type"] = options.get('file_type', '')
+
+!             return data
+!         except Exception as e:
+!             log_event("error", "_collect_data", "收集数据时出错", error=str(e), options=options)
+!             if isinstance(e, (ConnectionException, DataProcessingException, TimeoutException)):
+!                 raise
+!             raise DataProcessingException(f"数据收集过程失败: {e} (数据收集选项: {options})", cause=e)

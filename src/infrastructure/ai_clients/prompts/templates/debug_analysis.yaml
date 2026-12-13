@@ -1,0 +1,49 @@
+id: debug_analysis
+name: 调试信息分析模板
+description: 用于分析调试器输出和崩溃信息的提示模板
+version: 1.0.0
+category: debug
+tags:
+  - debug
+  - crash
+  - analysis
+author: Innora Team
+created_at: "2025-04-10T10:15:00Z"
+models:
+  - claude-3-opus-20240229
+  - claude-3-sonnet-20240229
+required_params:
+  - debug_output
+
+template: |
+  # 调试信息分析
+
+  请分析以下调试器输出或崩溃信息，并提供详细的问题诊断。
+
+  ## 调试信息
+
+  ```
+  {{debug_output}}
+  ```
+
+  {% if binary_name %}
+  ## 程序信息
+
+  程序名称: {{binary_name}}
+  {% endif %}
+
+  {% if environment %}
+  ## 环境信息
+
+  {{environment}}
+  {% endif %}
+
+  ## 请提供以下分析:
+
+  1. 错误类型识别和说明
+  2. 崩溃或问题的可能原因
+  3. 问题发生的具体位置（如源文件、函数、行号等）
+  4. 相关的内存问题（如有）
+  5. 可能的修复或调试步骤
+
+  请尽可能详细地分析问题根源，并提供具体的修复建议。如信息不足，请说明需要哪些额外信息来更好地诊断问题。

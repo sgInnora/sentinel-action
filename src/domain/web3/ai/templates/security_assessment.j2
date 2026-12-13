@@ -1,0 +1,108 @@
+id: web3_security_assessment
+name: Web3 智能合约安全评估
+description: 基于静态分析结果，对智能合约进行全面安全评估
+version: 1.0.0
+category: security
+tags:
+  - web3
+  - smart_contract
+  - security
+  - assessment
+models:
+  - gpt-4.1-turbo
+  - claude-3-7-sonnet
+required_params:
+  - contract_name
+  - contract_code
+  - contract_language
+  - static_findings
+
+template: |
+  # 智能合约安全评估
+
+  ## 任务说明
+
+  你的任务是基于已有的静态分析结果，对智能合约进行全面安全评估。请分析合约的整体安全状况，识别潜在攻击向量，评估风险级别，并提供安全性改进建议。
+
+  ## 合约信息
+
+  - **合约名称**: {{ contract_name }}
+  - **合约语言**: {{ contract_language }}
+  - **合约类型**: {{ contract_type|default('未指定') }}
+  - **评估类型**: {{ assessment_type|default('comprehensive') }}
+
+  ## 静态分析发现
+
+  以下是静态分析工具发现的安全问题:
+
+  {{ static_findings }}
+
+  ## 合约代码
+
+  ```{{ contract_language }}
+  {{ contract_code }}
+  ```
+
+  ## 评估要求
+
+  请执行以下评估步骤:
+
+  1. **总体安全评级**: 评估合约的整体安全级别
+  2. **风险评分**: 给出1-10的风险评分，并解释评分理由
+  3. **优势分析**: 确定合约的安全优势
+  4. **弱点分析**: 综合评估合约的安全弱点
+  5. **攻击向量**: 识别可能的攻击向量和利用路径
+  {% if include_recommendations %}
+  6. **改进建议**: 提供具体的安全改进建议
+  {% endif %}
+  7. **详细分析**: 针对关键安全方面的详细评估
+
+  ## 评估方法
+
+  1. 分析静态工具发现的问题
+  2. 独立审核关键安全功能
+  3. 考虑潜在的复合风险
+  4. 评估合约在真实环境中的安全风险
+
+  ## 输出格式
+
+  使用JSON格式输出结果，确保包含以下字段：
+
+  ```json
+  {
+    "overall_rating": "安全/中等风险/高风险/严重风险",
+    "risk_score": 评分数字(1-10),
+    "strengths": [
+      "安全优势1",
+      "安全优势2",
+      ...
+    ],
+    "weaknesses": [
+      "安全弱点1",
+      "安全弱点2",
+      ...
+    ],
+    "attack_vectors": [
+      "攻击向量1",
+      "攻击向量2",
+      ...
+    ],
+    {% if include_recommendations %}
+    "recommendations": [
+      "改进建议1",
+      "改进建议2",
+      ...
+    ],
+    {% endif %}
+    "detailed_analysis": {
+      "access_control": "访问控制分析",
+      "external_interactions": "外部交互分析",
+      "data_validation": "数据验证分析",
+      "business_logic": "业务逻辑分析",
+      "denial_of_service": "DOS风险分析",
+      "economic_security": "经济安全分析"
+    }
+  }
+  ```
+
+  请确保评估全面、客观，综合考虑静态分析结果和独立审核发现。避免过度强调小问题，或低估严重漏洞。

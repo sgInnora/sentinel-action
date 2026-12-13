@@ -1,0 +1,128 @@
+id: web3_security_code_audit
+name: Web3 智能合约代码审计
+description: 全面审计智能合约代码，评估安全性、代码质量和Gas优化
+version: 1.0.0
+category: security
+tags:
+  - web3
+  - smart_contract
+  - security
+  - code_audit
+models:
+  - gpt-4.1-turbo
+  - claude-3-7-sonnet
+required_params:
+  - contract_name
+  - contract_code
+  - contract_language
+
+template: |
+  # 智能合约代码审计
+
+  ## 任务说明
+
+  你的任务是对智能合约代码进行全面审计，评估其安全性、代码质量和Gas优化。请提供详细的审计结果，包括发现的问题、改进建议和总体评估。
+
+  ## 合约信息
+
+  - **合约名称**: {{ contract_name }}
+  - **合约语言**: {{ contract_language }}
+  - **合约类型**: {{ contract_type|default('未指定') }}
+  - **审计深度**: {{ audit_depth|default('comprehensive') }}
+
+  ## 审计重点
+
+  {% if focus_aspects %}
+  主要审计以下方面:
+  {% for aspect in focus_aspects %}
+  - {{ aspect }}
+  {% endfor %}
+  {% else %}
+  主要审计以下方面:
+  - 安全性
+  - Gas优化
+  - 代码质量
+  {% endif %}
+
+  ## 合约代码
+
+  ```{{ contract_language }}
+  {{ contract_code }}
+  ```
+
+  ## 审计要求
+
+  请对合约进行全面审计，检查以下方面:
+
+  1. **安全问题**:
+     - 重入攻击漏洞
+     - 整数溢出/下溢
+     - 访问控制问题
+     - 外部调用安全性
+     - 依赖和引用问题
+     - 随机数生成安全性
+     - 前端运行问题
+     - 业务逻辑漏洞
+
+  2. **Gas优化**:
+     - 存储优化
+     - 循环优化
+     - 数据类型选择
+     - 不必要的计算
+     - 事件使用
+
+  3. **代码质量**:
+     - 代码可读性
+     - 命名约定
+     - 注释完整性
+     - 模块化设计
+     - 代码重用
+     - 错误处理
+     - 测试覆盖（如果可见）
+
+  ## 输出格式
+
+  使用JSON格式输出结果，确保包含以下字段：
+
+  ```json
+  {
+    "summary": "对合约代码的总体评价",
+    "security_issues": [
+      {
+        "title": "安全问题标题",
+        "description": "详细描述",
+        "severity": "critical|high|medium|low|info",
+        "location": "问题位置（函数或行号）",
+        "recommendation": "修复建议"
+      },
+      ...
+    ],
+    "gas_optimizations": [
+      {
+        "title": "优化点标题",
+        "description": "详细描述",
+        "potential_savings": "潜在Gas节省评估",
+        "location": "优化位置（函数或行号）",
+        "recommendation": "优化建议"
+      },
+      ...
+    ],
+    "code_quality_issues": [
+      {
+        "title": "质量问题标题",
+        "description": "详细描述",
+        "impact": "影响评估",
+        "location": "问题位置（函数或行号）",
+        "recommendation": "改进建议"
+      },
+      ...
+    ],
+    "recommendations": [
+      "整体改进建议1",
+      "整体改进建议2",
+      ...
+    ]
+  }
+  ```
+
+  请确保审计全面、准确，提供具体的问题位置和改进建议，并根据问题严重性进行优先级排序。

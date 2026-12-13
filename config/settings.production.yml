@@ -1,0 +1,17 @@
+production:
+  app:
+    debug: false
+
+  api:
+    workers: 8
+    cors_origins: ["https://sentinel.innora.ai"]
+
+  database:
+    pool_size: 20
+    max_overflow: 40
+
+  redis:
+    ttl: 7200
+
+  security:
+    token_expire_minutes: 30

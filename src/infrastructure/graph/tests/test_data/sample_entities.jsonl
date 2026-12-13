@@ -1,0 +1,8 @@
+{"entity_type": "vulnerability", "name": "CVE-2025-1001", "description": "Stack overflow vulnerability in libFooBar 3.2.1", "attributes": {"severity": {"name": "severity", "value": "high", "data_type": "string"}}}
+{"entity_type": "vulnerability", "name": "CVE-2025-1002", "description": "Buffer overflow in WebKit", "attributes": {"severity": {"name": "severity", "value": "critical", "data_type": "string"}}}
+{"entity_type": "code_function", "name": "parse_request", "description": "Parses incoming HTTP requests", "attributes": {"signature": {"name": "signature", "value": "void parse_request(Request* req)", "data_type": "string"}}}
+{"entity_type": "code_function", "name": "validate_token", "description": "Validates authentication tokens", "attributes": {"signature": {"name": "signature", "value": "bool validate_token(const char* token)", "data_type": "string"}}}
+{"entity_type": "app_component", "name": "LoginActivity", "description": "User login activity", "attributes": {"type": {"name": "type", "value": "activity", "data_type": "string"}}}
+{"entity_type": "app_component", "name": "NetworkService", "description": "Background network service", "attributes": {"type": {"name": "type", "value": "service", "data_type": "string"}}}
+{"entity_type": "smart_contract", "name": "TokenSwap", "description": "Token swapping contract", "attributes": {"address": {"name": "address", "value": "0x123abc...", "data_type": "string"}}}
+{"entity_type": "smart_contract", "name": "LiquidityPool", "description": "Liquidity pool contract", "attributes": {"address": {"name": "address", "value": "0x456def...", "data_type": "string"}}}

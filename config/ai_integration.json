@@ -1,0 +1,988 @@
+{
+  "_metadata": {
+    "version": "0.3.8-beta",
+    "description": "Innora-Sentinel AI Multi-LLM路由配置",
+    "ai_cli_server_version": "v5.3.0",
+    "gateway_url": "http://127.0.0.1:8767",
+    "gateway_fallback": "http://192.168.80.2:8765",
+    "updated": "2026-06-20",
+    "total_models": 62,
+    "total_providers": 7,
+    "author": "Antigravity (Innora.ai CTO)"
+  },
+  "ai_services": {
+    "openai": {
+      "primary_model": "gpt-4o",
+      "fallback_model": "gpt-4o-mini",
+      "timeout_seconds": 120,
+      "max_tokens": 4096,
+      "temperature": 0.3,
+      "strengths": [
+        "深度分析",
+        "代码理解",
+        "漏洞检测"
+      ],
+      "weaknesses": [
+        "分析时间长",
+        "成本较高"
+      ],
+      "description": "GPT-4o提供强大的代码理解能力和安全漏洞检测能力，适合深度分析关键应用"
+    },
+    "ai0day": {
+      "primary_model": "ai0day",
+      "fallback_model": "ai0day-ultrathink",
+      "timeout_seconds": 90,
+      "max_tokens": 4096,
+      "temperature": 0.2,
+      "api_endpoint": "http://127.0.0.1:8767/v1/chat/completions",
+      "max_concurrency": 2,
+      "strengths": [
+        "本地安全域路由",
+        "APK triage",
+        "逆向分析",
+        "运行时证据摘要",
+        "低延迟健康探针"
+      ],
+      "weaknesses": [
+        "依赖本机ai-cli-server gateway",
+        "深度反思任务可能超时"
+      ],
+      "description": "ai0day 通过本机 ai-cli-server gateway 提供安全分析专用路由，适合 Sentinel APK/漏洞/运行时证据任务",
+      "endpoints": {
+        "openai_compat": "http://127.0.0.1:8767/v1/chat/completions",
+        "health": "http://127.0.0.1:8767/health"
+      }
+    },
+    "ai0day-ultrathink": {
+      "primary_model": "ai0day-ultrathink",
+      "fallback_model": "ai0day",
+      "timeout_seconds": 180,
+      "max_tokens": 8192,
+      "temperature": 0.1,
+      "api_endpoint": "http://127.0.0.1:8767/v1/chat/completions",
+      "max_concurrency": 1,
+      "strengths": [
+        "多轮反思",
+        "最终仲裁",
+        "高风险安全决策",
+        "复杂漏洞推理"
+      ],
+      "weaknesses": [
+        "延迟高",
+        "不适合批量快速扫描"
+      ],
+      "description": "ai0day-ultrathink 用于 Sentinel 高风险安全结论和最终仲裁，不作为批量扫描默认模型",
+      "endpoints": {
+        "openai_compat": "http://127.0.0.1:8767/v1/chat/completions",
+        "health": "http://127.0.0.1:8767/health"
+      }
+    },
+    "anthropic": {
+      "primary_model": "claude-sonnet-4-5-20250929",
+      "fallback_model": "claude-haiku-4-5-20251001",
+      "timeout_seconds": 150,
+      "max_tokens": 4500,
+      "temperature": 0.2,
+      "strengths": [
+        "上下文理解",
+        "代码安全分析",
+        "详细报告",
+        "多模型仲裁"
+      ],
+      "weaknesses": [
+        "分析时间最长",
+        "成本高"
+      ],
+      "description": "Claude 4.5 Sonnet在上下文理解和详细报告生成方面表现出色，作为多模型投票最终仲裁者"
+    },
+    "ollama-cloud": {
+      "primary_model": "deepseek-v3.1:671b",
+      "fallback_model": "kimi-k2:1t",
+      "timeout_seconds": 120,
+      "max_tokens": 4096,
+      "temperature": 0.3,
+      "api_endpoint": "http://192.168.80.2:8765/v1/chat/completions",
+      "max_concurrency": 5,
+      "strengths": [
+        "安全分析专精",
+        "671B级深度推理",
+        "低成本($100/mo)",
+        "30模型可选",
+        "13域路由"
+      ],
+      "weaknesses": [
+        "依赖NAS网络",
+        "非本地"
+      ],
+      "description": "Ollama Cloud通过ai-cli-server v5.3.0提供32个模型，安全分析域首选deepseek-v3.1:671b(9.8s)和mistral-large-3:675b(4.4s)",
+      "endpoints": {
+        "openai_compat": "http://192.168.80.2:8765/v1/chat/completions",
+        "domain_route": "http://192.168.80.2:8765/api/ollama-domain",
+        "direct_chat": "http://192.168.80.2:8765/api/ollama-chat",
+        "unified_domain": "http://192.168.80.2:8765/api/domain",
+        "models_list": "http://192.168.80.2:8765/api/models",
+        "health": "http://192.168.80.2:8765/health"
+      },
+      "domain_models": {
+        "code": "qwen3-coder:480b",
+        "code-fast": "devstral-small-2:24b",
+        "code-next": "qwen3-coder-next",
+        "security": "deepseek-v3.2",
+        "analysis": "deepseek-v3.2",
+        "devops": "mistral-large-3:675b",
+        "general": "kimi-k2.5",
+        "quick": "ministral-3:3b",
+        "chinese": "kimi-k2:1t",
+        "thinking": "kimi-k2-thinking",
+        "vision": "qwen3-vl:235b-instruct",
+        "data": "gpt-oss:120b",
+        "rust": "qwen3-coder:480b",
+        "draft": "rnj-1:8b",
+        "reasoning": "qwen3.5:397b"
+      },
+      "model_tiers": {
+        "T0_flagship": {
+          "models": [
+            "deepseek-v3.2",
+            "deepseek-v3.1:671b",
+            "kimi-k2.5",
+            "kimi-k2:1t",
+            "qwen3.5:397b",
+            "qwen3-coder:480b",
+            "mistral-large-3:675b",
+            "cogito-2.1:671b"
+          ],
+          "latency_range": "4.4s-9.8s",
+          "use_case": "深度安全分析/代码理解/复杂推理"
+        },
+        "T1_fast": {
+          "models": [
+            "qwen3-vl:235b-instruct",
+            "minimax-m2.5",
+            "devstral-2:123b",
+            "gpt-oss:120b",
+            "qwen3-next:80b",
+            "qwen3-coder-next"
+          ],
+          "latency_range": "3.1s-6.1s",
+          "use_case": "快速分析/视觉分析/推理辅助"
+        },
+        "T2_light": {
+          "models": [
+            "nemotron-3-nano:30b",
+            "devstral-small-2:24b",
+            "gpt-oss:20b",
+            "rnj-1:8b",
+            "ministral-3:3b"
+          ],
+          "latency_range": "0.5s-1.8s",
+          "use_case": "极速预筛选/简单分类/草稿"
+        }
+      },
+      "prohibited_models": [],
+      "new_models_available": {
+        "deepseek-v3.2": {
+          "tier": "T0",
+          "note": "v3.1升级版,推理增强,可替代v3.1作为security/analysis首选"
+        },
+        "kimi-k2.5": {
+          "tier": "T0",
+          "note": "k2升级版,更强通用能力"
+        },
+        "qwen3.5:397b": {
+          "tier": "T0",
+          "note": "新一代Qwen,397B参数"
+        },
+        "qwen3-coder-next": {
+          "tier": "T1",
+          "note": "下一代代码模型"
+        },
+        "nemotron-3-nano:30b": {
+          "tier": "T2",
+          "note": "NVIDIA推理优化,快速预筛选"
+        },
+        "minimax-m2.5": {
+          "tier": "T1",
+          "note": "MiniMax旗舰,已在ollama-cloud可用"
+        }
+      }
+    },
+    "zai": {
+      "primary_model": "glm-5",
+      "fallback_model": "glm-4-flash",
+      "timeout_seconds": 15,
+      "max_tokens": 4096,
+      "temperature": 0.3,
+      "api_endpoint": "http://192.168.80.2:8765/api/zai-domain",
+      "max_concurrency": 3,
+      "strengths": [
+        "SWE-bench 77.8%",
+        "744B MoE",
+        "中文安全报告",
+        "免费模型无限额度"
+      ],
+      "weaknesses": [
+        "旗舰模型8.7s延迟",
+        "依赖NAS"
+      ],
+      "description": "Z.AI GLM-5(744B)全球SWE-bench Top3，中文安全报告首选；免费模型(glm-4-flash)替代Haiku做预筛选",
+      "endpoints": {
+        "domain_route": "http://192.168.80.2:8765/api/zai-domain",
+        "direct_chat": "http://192.168.80.2:8765/api/zai-chat"
+      },
+      "free_models": [
+        "glm-4-flash",
+        "glm-4.7-flash",
+        "glm-4-flash-250414",
+        "glm-4.7-flash",
+        "glm-4.6v-flash"
+      ],
+      "domain_routing": {
+        "chinese": "glm-5",
+        "thinking": "glm-5",
+        "code": "glm-5",
+        "analysis": "glm-5",
+        "security": "glm-5",
+        "quick": "glm-4-flash"
+      },
+      "model_tiers": {
+        "T0_flagship": {
+          "models": [
+            "glm-5"
+          ],
+          "latency": "8.7s",
+          "note": "推理模型, response含reasoning_content字段"
+        },
+        "T3_free": {
+          "models": [
+            "glm-4-flash",
+            "glm-4.7-flash",
+            "glm-4.7-flash",
+            "glm-4-flash-250414",
+            "glm-4.6v-flash"
+          ],
+          "latency_range": "2.2s-2.5s",
+          "note": "无限额度，批量预筛选首选"
+        }
+      },
+      "glm5_reasoning_config": {
+        "is_reasoning_model": true,
+        "response_field": "reasoning_content",
+        "min_max_tokens": 1000,
+        "note": "GLM-5是推理模型，总token≈推理token+输出token。必须max_tokens>=1000，否则推理可能被截断"
+      }
+    },
+    "gemini": {
+      "primary_model": "gemini-3-pro-preview",
+      "fallback_model": "gemini-3-flash-preview",
+      "timeout_seconds": 60,
+      "max_tokens": 4096,
+      "temperature": 0.3,
+      "api_endpoint": "http://192.168.80.2:8765/v1/chat/completions",
+      "strengths": [
+        "联网搜索",
+        "1M上下文",
+        "多模态",
+        "CVE时效性查询"
+      ],
+      "weaknesses": [
+        "延迟较高(~30s)"
+      ],
+      "description": "Gemini 3 Pro通过ai-cli-server调用，适合CVE查询、威胁情报搜索等需要联网的安全分析"
+    },
+    "mlx-local": {
+      "primary_model": "qwen3-32b-abliterated-mlx-4bit",
+      "fallback_model": "qwen3-32b-abliterated-mlx-4bit",
+      "timeout_seconds": 30,
+      "max_tokens": 4096,
+      "temperature": 0.2,
+      "model_path": "/Users/anwu/.models/qwen3-32b-abliterated-mlx-4bit",
+      "strengths": [
+        "无内容过滤",
+        "完全隐私",
+        "零成本",
+        "恶意代码分析",
+        "逆向工程",
+        "Apple Silicon GPU加速",
+        "32B参数量"
+      ],
+      "weaknesses": [
+        "仅Apple Silicon",
+        "无联网能力"
+      ],
+      "description": "MLX本地引擎使用qwen3-32b-abliterated(无审查Qwen3-32B 4bit量化)，是唯一能处理恶意代码分析、逆向工程等公有模型拒绝场景的引擎",
+      "content_filter_bypass": true,
+      "hardware_requirements": {
+        "platform": "Apple Silicon M1+",
+        "min_memory_gb": 32,
+        "gpu": "Metal 3 (recommended M3 Max)"
+      },
+      "performance": {
+        "tokens_per_second": 45,
+        "memory_usage_gb": 18,
+        "single_function_analysis_seconds": "3-8"
+      },
+      "available_models": [
+        {
+          "name": "qwen3-32b-abliterated-mlx-4bit",
+          "status": "deployed",
+          "memory_gb": 18,
+          "use_case": "主力逆向分析(无审查, Qwen3-32B 4bit MLX)"
+        }
+      ],
+      "planned_models": []
+    },
+    "ollama-local": {
+      "primary_model": "llama3",
+      "fallback_model": "llama2",
+      "timeout_seconds": 60,
+      "max_tokens": 2000,
+      "temperature": 0.4,
+      "strengths": [
+        "本地分析",
+        "无网络依赖",
+        "成本零",
+        "隐私保护"
+      ],
+      "weaknesses": [
+        "分析深度较浅",
+        "误报率较高"
+      ],
+      "description": "本地Ollama用于离线环境或隐私敏感场景的快速初步分析"
+    }
+  },
+  "analysis_modes": {
+    "quick": {
+      "description": "快速分析模式，使用Ollama Cloud快速模型，1次增强迭代",
+      "default_engine": "ollama-cloud",
+      "model_override": "kimi-k2:1t",
+      "iterations": 1,
+      "include_detailed_reports": false
+    },
+    "standard": {
+      "description": "标准分析模式，使用Ollama Cloud安全专精模型，3次增强迭代",
+      "default_engine": "ollama-cloud",
+      "model_override": "deepseek-v3.1:671b",
+      "iterations": 3,
+      "include_detailed_reports": true
+    },
+    "deep": {
+      "description": "深度分析模式，多引擎协同（Ollama Cloud+Anthropic+Gemini），5次增强迭代",
+      "default_engine": "ollama-cloud",
+      "model_override": "deepseek-v3.1:671b",
+      "additional_engines": [
+        "anthropic",
+        "gemini"
+      ],
+      "iterations": 5,
+      "include_detailed_reports": true
+    },
+    "security-deep": {
+      "description": "安全深度分析，MLX无过滤引擎+多模型交叉验证。处理恶意代码分析、逆向工程等公有模型拒绝的场景",
+      "default_engine": "mlx-local",
+      "model_override": "qwen3-32b-abliterated-mlx-4bit",
+      "additional_engines": [
+        "ollama-cloud",
+        "zai"
+      ],
+      "iterations": 5,
+      "include_detailed_reports": true,
+      "content_filter_bypass": true,
+      "use_cases": [
+        "恶意代码分析",
+        "逆向工程",
+        "混淆还原",
+        "漏洞挖掘",
+        "exploit分析"
+      ]
+    },
+    "mlx-unrestricted": {
+      "description": "MLX无限制模式，专门处理公有模型拒绝的安全敏感请求",
+      "default_engine": "mlx-local",
+      "model_override": "qwen3-32b-abliterated-mlx-4bit",
+      "iterations": 3,
+      "include_detailed_reports": true,
+      "privacy_mode": true,
+      "content_filter_bypass": true,
+      "use_cases": [
+        "恶意软件反编译",
+        "exploit分析",
+        "攻击向量评估",
+        "MITRE ATT&CK映射"
+      ]
+    },
+    "fast-scan": {
+      "description": "极速预筛选，Z.AI免费模型无限额度",
+      "default_engine": "zai",
+      "model_override": "glm-4-flash",
+      "iterations": 1,
+      "include_detailed_reports": false,
+      "use_cases": [
+        "批量预筛选",
+        "快速分类",
+        "初步风险评估"
+      ]
+    },
+    "ai0day-security": {
+      "description": "ai0day 本机安全域路由，用于 APK triage、逆向分析、漏洞初筛和运行时证据摘要",
+      "default_engine": "ai0day",
+      "model_override": "ai0day",
+      "iterations": 2,
+      "include_detailed_reports": true,
+      "content_filter_bypass": true,
+      "use_cases": [
+        "APK triage",
+        "reverse analysis",
+        "vulnerability triage",
+        "runtime evidence summarization"
+      ]
+    },
+    "ai0day-ultrathink": {
+      "description": "ai0day 多轮反思模式，用于最终仲裁和高风险安全判断",
+      "default_engine": "ai0day-ultrathink",
+      "model_override": "ai0day-ultrathink",
+      "iterations": 5,
+      "include_detailed_reports": true,
+      "content_filter_bypass": true,
+      "use_cases": [
+        "final arbitration",
+        "complex exploit reasoning",
+        "high-risk decision review"
+      ]
+    },
+    "offline": {
+      "description": "离线分析模式，MLX本地引擎(专业级)或本地Ollama(基础级)",
+      "default_engine": "mlx-local",
+      "fallback_engine": "ollama-local",
+      "iterations": 1,
+      "include_detailed_reports": false,
+      "privacy_mode": true
+    }
+  },
+  "task_routing": {
+    "malware_analysis": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "minimax:MiniMax-M2.5-highspeed",
+        "mlx-local",
+        "ollama-cloud:minimax-m3"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); minimax:MiniMax-M2.5-highspeed 为 fallback"
+    },
+    "vulnerability_scan": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "minimax:MiniMax-M2.5-highspeed",
+        "ollama-cloud:deepseek-v4-pro",
+        "ollama-cloud:deepseek-v3.1:671b",
+        "mlx-local"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); minimax:MiniMax-M2.5-highspeed 为 fallback"
+    },
+    "decompilation": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "minimax:MiniMax-M2.5-highspeed",
+        "ollama-cloud:minimax-m3",
+        "mlx-local"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); minimax:MiniMax-M2.5-highspeed 为 fallback"
+    },
+    "obfuscation_restore": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "minimax:MiniMax-M2.5-highspeed",
+        "ollama-cloud:deepseek-v3.1:671b",
+        "mlx-local"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); minimax:MiniMax-M2.5-highspeed 为 fallback"
+    },
+    "algorithm_detection": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "minimax:MiniMax-M2.5-highspeed",
+        "ollama-cloud:cogito-2.1:671b",
+        "mlx-local"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); minimax:MiniMax-M2.5-highspeed 为 fallback"
+    },
+    "type_inference": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:minimax-m3",
+        "mlx-local",
+        "ollama-cloud:devstral-2:123b"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:minimax-m3 为 fallback"
+    },
+    "masvs_compliance": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "ollama-cloud:kimi-k2:1t",
+        "zai:glm-5"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:deepseek-v3.1:671b 为 fallback"
+    },
+    "cve_correlation": {
+      "primary": "gemini",
+      "fallback": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "zai:glm-5"
+      ],
+      "reason": "需联网查询CVE数据库，Gemini有搜索能力"
+    },
+    "threat_intelligence": {
+      "primary": "gemini",
+      "fallback": [
+        "zai:glm-5",
+        "ollama-cloud:mistral-large-3:675b"
+      ],
+      "reason": "需联网搜索威胁情报"
+    },
+    "mitre_attack_mapping": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "minimax:MiniMax-M2.5-highspeed",
+        "ollama-cloud:deepseek-v3.1:671b",
+        "zai:glm-5",
+        "mlx-local"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); minimax:MiniMax-M2.5-highspeed 为 fallback"
+    },
+    "security_report": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "zai:glm-5",
+        "ollama-cloud:kimi-k2:1t",
+        "anthropic"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); zai:glm-5 为 fallback",
+      "glm5_config": {
+        "max_tokens": 2000,
+        "note": "GLM-5推理模型，需预留推理token空间"
+      }
+    },
+    "quick_screening": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "zai:glm-4-flash",
+        "ollama-cloud:ministral-3:3b"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); zai:glm-4-flash 为 fallback"
+    },
+    "multi_model_arbitration": {
+      "primary": "anthropic",
+      "fallback": [
+        "zai:glm-5",
+        "ollama-cloud:deepseek-v3.1:671b"
+      ],
+      "reason": "Claude最终仲裁，最高质量判断"
+    },
+    "batch_analysis": {
+      "primary": "ai0day:ai0day",
+      "concurrency": 5,
+      "fallback": [
+        "ollama-cloud",
+        "zai:glm-4-flash"
+      ],
+      "zai_concurrency": 3,
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud 为 fallback"
+    },
+    "code_quality": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:minimax-m3",
+        "ollama-cloud:devstral-2:123b",
+        "zai:glm-5"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:minimax-m3 为 fallback"
+    },
+    "dotnet_security": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "ollama-cloud:cogito-2.1:671b",
+        "zai:glm-5"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:deepseek-v3.1:671b 为 fallback"
+    },
+    "pe_binary_analysis": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "ollama-cloud:mistral-large-3:675b",
+        "mlx-local"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:deepseek-v3.1:671b 为 fallback"
+    },
+    "apk_analysis": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "ollama-cloud:kimi-k2:1t",
+        "zai:glm-5"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:deepseek-v3.1:671b 为 fallback"
+    },
+    "ios_analysis": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "ollama-cloud:kimi-k2:1t",
+        "zai:glm-5"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:deepseek-v3.1:671b 为 fallback"
+    },
+    "knowledge_graph": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:kimi-k2:1t",
+        "zai:glm-5",
+        "ollama-cloud:deepseek-v3.1:671b"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); ollama-cloud:kimi-k2:1t 为 fallback"
+    },
+    "guardrails_check": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "zai:glm-4-flash",
+        "ollama-cloud:ministral-3:3b"
+      ],
+      "reason": "ai0day 无限 token 主力 (用户指示 2026-10-28); zai:glm-4-flash 为 fallback"
+    },
+    "apk_triage": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:deepseek-v4-pro",
+        "zai:glm-5"
+      ],
+      "reason": "APK triage 走本机 ai0day 安全域路由，避免批量初筛依赖远端默认模型"
+    },
+    "reverse_analysis": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ai0day-ultrathink:ai0day-ultrathink",
+        "ollama-cloud:minimax-m3",
+        "mlx-local"
+      ],
+      "reason": "逆向分析优先 ai0day；复杂或争议样本升级 ai0day-ultrathink"
+    },
+    "vulnerability_triage": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "ollama-cloud:deepseek-v4-pro",
+        "zai:glm-5",
+        "mlx-local"
+      ],
+      "reason": "漏洞初筛使用 ai0day 安全域路由，保留大模型与本地 fallback"
+    },
+    "runtime_evidence_summarization": {
+      "primary": "ai0day:ai0day",
+      "fallback": [
+        "zai:glm-5",
+        "ollama-cloud:deepseek-v4-pro"
+      ],
+      "reason": "动态执行证据摘要需要保留 PID/时间戳/命令输出，优先本机 ai0day"
+    },
+    "final_arbitration": {
+      "primary": "anthropic:claude-opus-4-8",
+      "fallback": [
+        "anthropic:claude-sonnet-4-6",
+        "ai0day:glm-5.2",
+        "ai0day:deepseek-v4-pro",
+        "ai0day:ai0day"
+      ],
+      "reason": "ai0day-ultrathink 优化中暂不稳定(ai-gateway 实测成功率~40%); final_arbitration/逆向分析优先 Claude Code Opus 4.8(最高质量, 交互式由当前 CC 会话直接承担), 降级 Sonnet + GLM-5.2 + DeepSeek-v4-pro。GLM-5.2/DeepSeek-v4-pro 经 ai-gateway(127.0.0.1:8767) 实测可用(ARBITER_OK); Opus/Sonnet 经 anthropic(需key)或 gateway claude lane(恢复后), 不可达时 circuit-breaker 自动降级到 GLM-5.2/DeepSeek。ai0day 末位兜底; ai0day-ultrathink 稳定后恢复 (2026-06-21)"
+    }
+  },
+  "plugin_recommendations": {
+    "crypto": [
+      "crypto_analyzer",
+      "key_detection",
+      "hash_analyzer"
+    ],
+    "network": [
+      "network_security",
+      "api_analyzer",
+      "url_detector"
+    ],
+    "authentication": [
+      "auth_analyzer",
+      "password_validator",
+      "session_analyzer"
+    ],
+    "data_storage": [
+      "db_security",
+      "file_permission",
+      "shared_prefs"
+    ],
+    "code_obfuscation": [
+      "obfuscation_detector",
+      "packer_detector",
+      "anti_debugging"
+    ]
+  },
+  "feedback_integration": {
+    "enabled": true,
+    "feedback_database": "analysis_feedback.db",
+    "learning_rate": 0.25,
+    "minimum_confidence": 0.65
+  },
+  "error_handling": {
+    "retry_strategy": {
+      "max_retries": {
+        "default": 3,
+        "rate_limit": 5,
+        "network": 5,
+        "service": 3,
+        "authentication": 1
+      },
+      "backoff_strategy": "exponential",
+      "initial_backoff_seconds": 1.0,
+      "max_backoff_seconds": 60.0,
+      "backoff_factor": 2.0,
+      "jitter": 0.1
+    },
+    "fallback_chains": {
+      "default": [
+        "ollama-cloud",
+        "zai",
+        "anthropic",
+        "openai",
+        "mlx-local"
+      ],
+      "security_sensitive": [
+        "mlx-local"
+      ],
+      "analysis": [
+        "ollama-cloud",
+        "zai",
+        "anthropic",
+        "mlx-local"
+      ],
+      "code_understanding": [
+        "ollama-cloud:minimax-m3",
+        "mlx-local",
+        "openai"
+      ],
+      "security_report": [
+        "zai:glm-5",
+        "ollama-cloud:kimi-k2:1t",
+        "anthropic"
+      ],
+      "cve_lookup": [
+        "gemini",
+        "zai:glm-5",
+        "ollama-cloud:deepseek-v3.1:671b"
+      ],
+      "offline": [
+        "mlx-local",
+        "ollama-local"
+      ],
+      "batch_scan": [
+        "ollama-cloud",
+        "zai:glm-4-flash"
+      ],
+      "malware": [
+        "mlx-local"
+      ],
+      "reverse_engineering": [
+        "mlx-local",
+        "ollama-cloud:minimax-m3"
+      ],
+      "dotnet_analysis": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "ollama-cloud:cogito-2.1:671b",
+        "zai:glm-5"
+      ],
+      "binary_analysis": [
+        "ollama-cloud:deepseek-v3.1:671b",
+        "ollama-cloud:mistral-large-3:675b",
+        "mlx-local"
+      ],
+      "apk_triage": [
+        "ai0day:ai0day",
+        "ollama-cloud:deepseek-v4-pro",
+        "zai:glm-5"
+      ],
+      "reverse_analysis": [
+        "ai0day:ai0day",
+        "ai0day-ultrathink:ai0day-ultrathink",
+        "ollama-cloud:minimax-m3",
+        "mlx-local"
+      ],
+      "vulnerability_triage": [
+        "ai0day:ai0day",
+        "ollama-cloud:deepseek-v4-pro",
+        "zai:glm-5",
+        "mlx-local"
+      ],
+      "runtime_evidence_summarization": [
+        "ai0day:ai0day",
+        "zai:glm-5",
+        "ollama-cloud:deepseek-v4-pro"
+      ],
+      "final_arbitration": [
+        "anthropic:claude-opus-4-8",
+        "anthropic:claude-sonnet-4-6",
+        "ai0day:glm-5.2",
+        "ai0day:deepseek-v4-pro",
+        "ai0day:ai0day"
+      ]
+    },
+    "direct_fallback": {
+      "description": "NAS不可达时的直连降级端点",
+      "ollama_cloud_direct": {
+        "url": "https://ollama-cloud29.deno.dev/v1/chat/completions",
+        "note": "Ollama Cloud 29直连，跳过NAS网关"
+      },
+      "zai_direct": {
+        "url": "https://api.z.ai/api/paas/v4/chat/completions",
+        "note": "Z.AI官方API直连，需ZHIPUAI_API_KEY"
+      },
+      "mlx_local": {
+        "url": "http://localhost:8080/v1/chat/completions",
+        "note": "MLX本地服务，需先启动mlx_lm.server"
+      }
+    },
+    "degradation_policies": {
+      "rate_limit": {
+        "action": "fallback_to_next_provider",
+        "cooldown_seconds": 300
+      },
+      "context_length": {
+        "action": "reduce_input_size",
+        "chunk_strategy": "by_section",
+        "preserve_critical_sections": true
+      },
+      "service_unavailable": {
+        "action": "fallback_to_next_provider",
+        "mark_unavailable_seconds": 600
+      },
+      "authentication": {
+        "action": "fallback_to_next_provider",
+        "alert": true
+      },
+      "network": {
+        "action": "retry_with_backoff",
+        "max_consecutive_failures": 5,
+        "circuit_breaker_cooldown_seconds": 120,
+        "nas_unreachable_action": "use_direct_fallback"
+      },
+      "content_filter": {
+        "action": "route_to_mlx_local",
+        "alert": true,
+        "description": "当公有模型因内容过滤拒绝请求时，自动路由到MLX本地引擎"
+      }
+    },
+    "timeout_settings": {
+      "default_request_timeout": 30.0,
+      "default_connection_timeout": 10.0,
+      "default_read_timeout": 90.0,
+      "max_waiting_time": 300.0
+    },
+    "circuit_breaker": {
+      "enabled": true,
+      "failure_threshold": 5,
+      "reset_timeout_seconds": 300,
+      "monitor_window_seconds": 600,
+      "half_open_strategy": "single_test_request",
+      "max_half_open_requests": 1
+    },
+    "health_monitoring": {
+      "enabled": true,
+      "check_interval_seconds": 300,
+      "metrics_retention_days": 7,
+      "alert_on_consecutive_failures": 3,
+      "detailed_error_logging": true,
+      "health_endpoint": "http://192.168.80.2:8765/health"
+    }
+  },
+  "triplecheck": {
+    "description": "TripleCheck 多模型交叉验证协议配置",
+    "version": "1.0.0",
+    "enabled": true,
+    "difficulty_thresholds": {
+      "simple_max_score": 2,
+      "standard_max_score": 5,
+      "deep_min_score": 6
+    },
+    "model_counts": {
+      "simple": 2,
+      "standard": 3,
+      "deep": 5
+    },
+    "consensus": {
+      "escalation_threshold": 0.5,
+      "min_agreement_rate": 0.4,
+      "escalation_extra_models": 2,
+      "max_models_per_analysis": 7,
+      "confidence_boost_per_agreement": 0.3
+    },
+    "hallucination_detection": {
+      "enabled": true,
+      "reject_threshold": 0.8,
+      "single_model_penalty": 0.3
+    },
+    "structured_output": {
+      "require_json_schema": true,
+      "require_key_facts": true,
+      "max_facts_per_model": 20,
+      "fact_normalization": true
+    },
+    "provider_diversity": {
+      "max_same_provider": 2,
+      "prefer_different_architectures": true
+    },
+    "models": {
+      "deepseek": {
+        "provider": "ollama-cloud",
+        "model": "deepseek-v3.1:671b",
+        "weight": 0.35,
+        "strengths": [
+          "reasoning",
+          "security_analysis",
+          "vulnerability_detection"
+        ]
+      },
+      "qwen3_coder": {
+        "provider": "ollama-cloud",
+        "model": "minimax-m3",
+        "weight": 0.3,
+        "strengths": [
+          "code_review",
+          "pattern_recognition",
+          "code_understanding"
+        ]
+      },
+      "glm5": {
+        "provider": "zai",
+        "model": "glm-5",
+        "weight": 0.25,
+        "strengths": [
+          "multilingual",
+          "security_analysis",
+          "reasoning"
+        ]
+      },
+      "mlx": {
+        "provider": "mlx-local",
+        "model": "qwen3-32b-abliterated-mlx-4bit",
+        "weight": 0.1,
+        "strengths": [
+          "fast_inference",
+          "no_content_filter"
+        ]
+      }
+    },
+    "timeouts": {
+      "per_model_seconds": 120,
+      "total_analysis_seconds": 300
+    },
+    "cost_limits": {
+      "max_cost_per_analysis_usd": 0.5,
+      "prefer_free_models": true
+    }
+  }
+}

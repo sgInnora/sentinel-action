@@ -1,0 +1,215 @@
+{
+  "version": "1.0",
+  "description": "Knowledge Graph Tiered Storage Configuration",
+  "tiered_storage": {
+    "enabled": true,
+    "tiers": [
+      {
+        "name": "hot",
+        "description": "高频访问数据存储层",
+        "storage_type": "in_memory",
+        "priority": 1,
+        "max_size_mb": 512,
+        "ttl_seconds": 3600,
+        "eviction_policy": "lru",
+        "config": {
+          "compression": true,
+          "index_types": ["entity_type", "name", "id"]
+        }
+      },
+      {
+        "name": "warm",
+        "description": "常规访问数据存储层",
+        "storage_type": "redis",
+        "priority": 2,
+        "max_size_mb": 2048,
+        "ttl_seconds": 86400,
+        "eviction_policy": "lru",
+        "config": {
+          "host": "localhost",
+          "port": 6379,
+          "db": 0,
+          "password": "",
+          "key_prefix": "kg_warm:",
+          "compression": true
+        }
+      },
+      {
+        "name": "cold",
+        "description": "低频访问数据存储层",
+        "storage_type": "neo4j",
+        "priority": 3,
+        "max_size_mb": null,
+        "ttl_seconds": null,
+        "eviction_policy": null,
+        "config": {
+          "uri": "bolt://192.168.80.2:7687",
+          "user": "neo4j",
+          "password": "password",  // 注意: 密码通过环境变量 NEO4J_PASSWORD 覆盖
+          "database": "neo4j",
+          "batch_size": 1000,
+          "connection_pool_size": 50
+        }
+      }
+    ],
+    "promotion_policies": [
+      {
+        "name": "frequency_based",
+        "description": "基于访问频率的晋升策略",
+        "config": {
+          "threshold": 5,
+          "window_seconds": 3600,
+          "source_tier": "cold",
+          "target_tier": "warm"
+        }
+      },
+      {
+        "name": "recency_based",
+        "description": "基于最近访问时间的晋升策略",
+        "config": {
+          "threshold_seconds": 300,
+          "source_tier": "warm",
+          "target_tier": "hot"
+        }
+      }
+    ],
+    "demotion_policies": [
+      {
+        "name": "inactivity_based",
+        "description": "基于不活跃时间的降级策略",
+        "config": {
+          "threshold_seconds": 7200,
+          "source_tier": "hot",
+          "target_tier": "warm"
+        }
+      },
+      {
+        "name": "capacity_based",
+        "description": "基于容量限制的降级策略",
+        "config": {
+          "threshold_percent": 90,
+          "source_tier": "warm",
+          "target_tier": "cold",
+          "batch_size": 100
+        }
+      }
+    ],
+    "entity_type_mappings": [
+      {
+        "entity_type": "vulnerability",
+        "default_tier": "warm",
+        "tier_rules": [
+          {
+            "condition": "severity == 'critical'",
+            "tier": "hot"
+          },
+          {
+            "condition": "created_at < (NOW - 30d)",
+            "tier": "cold"
+          }
+        ]
+      },
+      {
+        "entity_type": "code_function",
+        "default_tier": "cold",
+        "tier_rules": [
+          {
+            "condition": "has_relation('contains', 'vulnerability')",
+            "tier": "warm"
+          }
+        ]
+      }
+    ],
+    "vector_storage": {
+      "model": "all-MiniLM-L6-v2",
+      "vector_dimensions": 384,
+      "primary_db": "chroma",
+      "chroma": {
+        "persist_directory": "./chromadb",
+        "collection_name": "knowledge_vectors"
+      },
+      "tiered": true,
+      "tiered_config": {
+        "hot": {
+          "storage_type": "redis",
+          "max_vectors": 10000,
+          "config": {
+            "host": "localhost",
+            "port": 6379,
+            "db": 1,
+            "prefix": "kg_vector_hot:"
+          }
+        },
+        "cold": {
+          "storage_type": "chroma",
+          "max_vectors": null,
+          "config": {
+            "persist_directory": "./chromadb",
+            "collection_name": "knowledge_vectors"
+          }
+        }
+      }
+    },
+    "monitoring": {
+      "enabled": true,
+      "metrics": [
+        "tier_size",
+        "tier_hit_rate",
+        "tier_miss_rate",
+        "promotion_count",
+        "demotion_count",
+        "tier_latency"
+      ],
+      "log_level": "info",
+      "alert_thresholds": {
+        "tier_size_percent": 95,
+        "miss_rate_percent": 30
+      }
+    },
+    "backup": {
+      "enabled": true,
+      "schedule": "0 2 * * *",
+      "retention_days": 30,
+      "storage_path": "./backups",
+      "tiers": ["cold"]
+    }
+  },
+  "query_routing": {
+    "enabled": true,
+    "strategies": [
+      {
+        "name": "entity_type_routing",
+        "description": "基于实体类型的查询路由",
+        "config": {
+          "entity_types": {
+            "vulnerability": ["hot", "warm"],
+            "code_function": ["warm", "cold"],
+            "default": ["hot", "warm", "cold"]
+          }
+        }
+      },
+      {
+        "name": "query_complexity_routing",
+        "description": "基于查询复杂度的路由",
+        "config": {
+          "simple": ["hot"],
+          "medium": ["hot", "warm"],
+          "complex": ["cold"]
+        }
+      }
+    ],
+    "cache": {
+      "enabled": true,
+      "ttl_seconds": 300,
+      "max_size_mb": 128
+    }
+  },
+  "transaction_manager": {
+    "enabled": true,
+    "isolation_level": "read_committed",
+    "max_retry_count": 3,
+    "retry_delay_ms": 500,
+    "timeout_ms": 30000,
+    "propagation": "required"
+  }
+}
