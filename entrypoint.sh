@@ -20,8 +20,8 @@ if [ "${SENTINEL_RUN_MODE:-scan}" = "server" ]; then
 fi
 
 # 输出文件
-SARIF_FILE="/tmp/sentinel-results.sarif"
-OUTPUT_FILE="/tmp/sentinel-output.txt"
+SARIF_FILE="${GITHUB_WORKSPACE:-/tmp}/sentinel-results.sarif"
+OUTPUT_FILE="${GITHUB_WORKSPACE:-/tmp}/sentinel-output.txt"
 FINDINGS_COUNT=0
 CRITICAL_COUNT=0
 
