@@ -1,0 +1,58 @@
+# Sentinel Security Scan — GitLab CI Template
+#
+# Usage: add to your project's .gitlab-ci.yml:
+#
+#   include:
+#     - remote: 'https://raw.githubusercontent.com/sgInnora/sentinel-action/main/gitlab/sentinel-ci.yml'
+#
+# Optional overrides (in your .gitlab-ci.yml variables section):
+#   SENTINEL_TARGET: "."          # Path to scan
+#   SENTINEL_FAIL_ON: "none"      # Gate: none|low|medium|high|critical
+#   SENTINEL_MR_COMMENT: "true"   # Post findings summary as MR note
+#
+# Artifacts: SARIF 2.1.0 report (sentinel-results.sarif) — registered as
+# GitLab SAST report for Security Dashboard integration.
+
+sentinel-security-scan:
+  stage: test
+  image: python:3.12-slim
+  variables:
+    SENTINEL_TARGET: "."
+    SENTINEL_FAIL_ON: "none"
+    SENTINEL_MR_COMMENT: "true"
+    # Token permission minimization (裁决 #4): use CI_JOB_TOKEN only —
+    # scoped to this project, no cross-project access, expires with the job.
+    SENTINEL_GITLAB_TOKEN: "${CI_JOB_TOKEN}"
+  before_script:
+    # Clone sentinel-action repo (rules module source)
+    - apt-get update -qq && apt-get install -y -qq git > /dev/null 2>&1 || true
+    - git clone --depth 1 https://github.com/sgInnora/sentinel-action.git /sentinel
+    # Minimal deps for fast-mode rules module (lazy imports)
+    - pip install --quiet pydantic structlog 2>/dev/null || true
+  script:
+    # Run fast-mode scan (regex rules + manifest analysis)
+    - python3 /sentinel/gitlab/sentinel_scan.py
+        --target "${SENTINEL_TARGET}"
+        --output sentinel-results.sarif
+        --sentinel-root /sentinel
+    # MR comment mode (optional): post findings summary as MR note
+    - |
+      if [ "${SENTINEL_MR_COMMENT}" = "true" ] && [ -n "${CI_MERGE_REQUEST_IID}" ]; then
+        python3 /sentinel/gitlab/mr_comment.py \
+          --sarif sentinel-results.sarif \
+          --project-id "${CI_PROJECT_ID}" \
+          --mr-iid "${CI_MERGE_REQUEST_IID}" \
+          --gitlab-url "${CI_SERVER_URL}" \
+          --token "${SENTINEL_GITLAB_TOKEN}"
+      fi
+  artifacts:
+    when: always
+    reports:
+      sast: sentinel-results.sarif
+    paths:
+      - sentinel-results.sarif
+    expire_in: 1 week
+  rules:
+    # Run on merge request pipelines + default branch pushes
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
