@@ -106,9 +106,13 @@ print(f'SARIF written: ${SARIF_FILE}')
 fi
 
 # GitHub Actions outputs
+# 注意: Docker action 容器内 GITHUB_WORKSPACE=/github/workspace（容器侧挂载点），
+# 但 output 会被 runner 侧后续步骤当作 runner 侧路径解析。
+# 惯例: 发相对路径（相对于 workspace），runner 侧默认 workdir 即 workspace。
+SARIF_BASENAME=$(basename "${SARIF_FILE}")
 echo "findings-count=${FINDINGS_COUNT}" >> "${GITHUB_OUTPUT:-/dev/null}"
 echo "critical-count=${CRITICAL_COUNT}" >> "${GITHUB_OUTPUT:-/dev/null}"
-echo "sarif-file=${SARIF_FILE}" >> "${GITHUB_OUTPUT:-/dev/null}"
+echo "sarif-file=${SARIF_BASENAME}" >> "${GITHUB_OUTPUT:-/dev/null}"
 
 # 严重度门控
 FAIL_ON="${SENTINEL_FAIL_ON:-none}"
